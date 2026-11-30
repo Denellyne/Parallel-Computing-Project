@@ -52,7 +52,7 @@ typedef struct IntPair {
 // The left and right members refer
 // to child nodes.
 
-// The botLeftCorner and topRightCorner
+// The topLeftCorner and botRightCorner
 // refer to the bottom left and the top
 // right corners of each partition, which
 // alone can identify the borders of their
@@ -277,11 +277,11 @@ void printBST ( BST* root ) {
   } else {
     printf( "( BST " ) ;
 
-    printIntPair( root -> botLeftCorner  ) ;
+    printIntPair( root -> topLeftCorner  ) ;
 
     printf( " " ) ;
 
-    printIntPair( root -> topRightCorner ) ;
+    printIntPair( root -> botRightCorner ) ;
 
     printf( " " ) ;
 
@@ -396,7 +396,8 @@ void decisionMakingNonLeaf ( BST* root ) {
 // Where is the coord (0, 0)? Top-left? Bottom-right? Neither? This must be checked.
 // I assume it is on the top-left.
 void searchBorderBST ( BST* root , IntPair fstCoord , IntPair sndCoord , int isVerti ) {
-  int isVerti = fstCoord . first - sndCoord . first == 0 ; // (this should be computed beforehand)
+  // this, isVerti, should be computed beforehand
+  // int isVerti = fstCoord . fst - sndCoord . fst == 0 ;
   // if this if-condition passes, it means the border is still valid,
   // otherwise nothing is done and the thread simply goes back.
   if (  ( isVerti
@@ -405,7 +406,7 @@ void searchBorderBST ( BST* root , IntPair fstCoord , IntPair sndCoord , int isV
      || ( !( isVerti )
 	  && ( fstCoord . fst <= ( root -> topLeftCorner ) . fst
 	       || sndCoord . fst >= ( root -> botRightCorner ) . fst ) ) ) {
-    if ( root . left == NULL && root . right == NULL ) {
+    if ( root -> left == NULL && root -> right == NULL ) {
       // do critical, end-partition, stuff
       // for instance, call the game single-step evaluation function
       // decide whether or not this BST node should be split
@@ -465,5 +466,13 @@ void searchBorderBST ( BST* root , IntPair fstCoord , IntPair sndCoord , int isV
 
 // ------------------------------------------------------------------------------- //
 // ------------------------------------------------------------------------------- //
+
+// The following main() function is just
+// for trying to compile/test stuff from
+// this file uniquely from this file.
+
+// int main(void) {
+//   return 0;
+// }
 
 #endif // !VECTOR
