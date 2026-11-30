@@ -1,5 +1,5 @@
-#ifndef __VECTOR__HEADER__
-#define __VECTOR__HEADER__
+#ifndef __TREE__HEADER__
+#define __TREE__HEADER__
 
 #include <stdlib.h>
 #include <stdio.h>
@@ -97,19 +97,26 @@ int sndIntPair ( IntPair pair ) { return pair . snd ; }
 
 // The following function, printIntPair, prints a given IntPair,
 // that is, it shows each of its entries as a pair ( fst , snd ).
-void printIntPair ( IntPair pair )
-  { printf( "( %d , %d )" , pair . fst , pair . snd ) ; }
+void printIntPair ( IntPair pair ) {
+  printf( "( %d , %d )" , pair . fst , pair . snd ) ;
+}
 
 // ------------------------------------------------------------------------------- //
 
 // The following functions, insertLeftIntPair and insertRightIntPair,
 // exist so that insertion into either entry of an IntPair is done
 // efficiently. Respectively, they insert into the fst and the snd entries.
-void insertFstIntPair ( IntPair pair , int newValueFst )
-  { pair . fst = newValueFst ; }
+IntPair insertFstIntPair ( IntPair pair , int newValueFst ) {
+  pair . fst = newValueFst ;
 
-void insertFstSndPair ( IntPair pair , int newValueSnd )
-  { pair . snd = newValueSnd ; }
+  return pair ;
+}
+
+IntPair insertFstSndPair ( IntPair pair , int newValueSnd ) {
+  pair . snd = newValueSnd ;
+
+  return pair ;
+}
 
 // ------------------------------------------------------------------------------- //
 
@@ -136,6 +143,17 @@ BST* newBST ( IntPair leftPair , IntPair rightPair ) {
 
 // ------------------------------------------------------------------------------- //
 
+void freeBST ( BST* root ) {
+  if ( root != NULL ) {
+    freeBST( root -> left  ) ;
+    freeBST( root -> right ) ;
+
+    free( root ) ;
+  }
+}
+
+// ------------------------------------------------------------------------------- //
+
 // Convenience functions (not necessary but might be convenient).
 
 // Both insertLeftBST and insertRightBST have the purpose of
@@ -146,13 +164,13 @@ BST* newBST ( IntPair leftPair , IntPair rightPair ) {
 // Not sure if they are going to be useful.
 
 void insertLeftBST ( BST* root , BST* newLeft ) {
-  free ( root -> left ) ;
+  freeBST( root -> left ) ;
 
   root -> left = newLeft ;
 }
 
 void insertRightBST ( BST* root , BST* newRight ) {
-  free ( root -> right ) ;
+  freeBST( root -> right ) ;
 
   root -> right = newRight ;
 }
@@ -162,8 +180,8 @@ void insertRightBST ( BST* root , BST* newRight ) {
 void insertLeftRightBST ( BST* root
 			, BST* newLeft
 			, BST* newRight  ) {
-  free ( root -> left  ) ;
-  free ( root -> right ) ;
+  freeBST( root -> left  ) ;
+  freeBST( root -> right ) ;
 
   root -> left  = newLeft  ;
   root -> right = newRight ;
@@ -187,8 +205,8 @@ void mergeBST ( BST* root ) {
     abort() ;
   }
 
-  free( root -> left  ) ;
-  free( root -> right ) ;
+  freeBST( root -> left  ) ;
+  freeBST( root -> right ) ;
 
   root -> left  = NULL ;
   root -> right = NULL ;
@@ -260,17 +278,6 @@ void splitBST ( BST* root , IntPair fstCoord , IntPair sndCoord ) {
 
 // ------------------------------------------------------------------------------- //
 
-void freeBST ( BST* root ) {
-  if ( root != NULL ) {
-    freeBST( root -> left  ) ;
-    freeBST( root -> right ) ;
-
-    free( root ) ;
-  }
-}
-
-// ------------------------------------------------------------------------------- //
-
 void printBST ( BST* root ) {
   if ( root == NULL ) {
     printf( "NullTree" ) ;
@@ -303,9 +310,13 @@ void printBST ( BST* root ) {
 // ------------------------------------------------------------------------------- //
 
 // My own 2-ary min/max functions.
-int min ( int x , int y ) { return x < y ? x : y ; }
+int min ( int x , int y ) {
+  return x < y ? x : y ;
+}
 
-int max ( int x , int y ) { return x > y ? x : y ; }
+int max ( int x , int y ) {
+  return x > y ? x : y ;
+}
 
 // ------------------------------------------------------------------------------- //
 
@@ -359,71 +370,131 @@ int calculateEntropy ( int nBunnies   , int nFoxes
 
 // ------------------------------------------------------------------------------- //
 
-// The return type is not likely to just be an IntPair.
-// Info could be stored in the BST nodes. This can be dangerous,
-// since info can become outdated.
-// Another solution for this is the usage of a vector for
-// taking note of the positions of each kind of entity,
-// and then merely looking for enteties that satisfy a
-// given restriction. It would also be possible to pass
-// down copies of sub-vectors that only include possibly
-// valid entities for the partition. At the cost of memory,
-// we might spend less time. The memory cost for this can be
-// big though, since this would require recursive calls.
-IntPair collectData ( BST* root ) {
-  // recursively going down the tree
-  // it seems likely that each node should hold
-  // information
-}
+/* // The return type is not likely to just be an IntPair. */
+/* // Info could be stored in the BST nodes. This can be dangerous, */
+/* // since info can become outdated. */
+/* // Another solution for this is the usage of a vector for */
+/* // taking note of the positions of each kind of entity, */
+/* // and then merely looking for enteties that satisfy a */
+/* // given restriction. It would also be possible to pass */
+/* // down copies of sub-vectors that only include possibly */
+/* // valid entities for the partition. At the cost of memory, */
+/* // we might spend less time. The memory cost for this can be */
+/* // big though, since this would require recursive calls. */
+/* IntPair collectData ( BST* root ) { */
+/*   // recursively going down the tree */
+/*   // it seems likely that each node should hold */
+/*   // information */
+/* } */
 
 // ------------------------------------------------------------------------------- //
 
-void decisionMakingLeaf ( BST* root ) {
-  // check searchBorderBST, in particular the first
-  // part of the inner if-statement
-}
+/* // I need to create a new struct for Pairs of IntPair */
+/* // IntPairPair...? as the return type */
+/* IntPair selectCutNaive (  ) { */
+/*   // just cut it evenly, a simple division by 2 across both axes */
+/* } */
 
-void decisionMakingNonLeaf ( BST* root ) {
-  // check searchBorderBST, in particular the second
-  // part of the inner if-statement  
-}
+/* IntPair selectCutBalancedEntropy (  ) { */
+/*   // drag a ruler, from one side to the other, */
+/*   // until the ratio of entropy between the sides */
+/*   // shifts in proportion (from >0.5 to <=0.5, or vice-versa). */
+
+/*   // this is O(n)*C, where C is the cost of determining the entropy. */
+/*   // the calculation for the entropy should be rather low, so no big */
+/*   // worries. */
+  
+/*   // it is O(n) since "dragging the ruler" means iterating through */
+/*   // the entities from one side to the other, and recalculating */
+/*   // the new entropy value for each side as it goes. */
+/*   // hopefully, it is not expensive to be able to iterate through */
+/*   // the entities. */
+/* } */
 
 // ------------------------------------------------------------------------------- //
 
-// This function must use openMP.
-// The fstCoord is always either the leftmost or the topmost coord, and the
-// sndCoord is always either the rightmost or the bottommost coord.
-// Where is the coord (0, 0)? Top-left? Bottom-right? Neither? This must be checked.
-// I assume it is on the top-left.
-void searchBorderBST ( BST* root , IntPair fstCoord , IntPair sndCoord , int isVerti ) {
-  // this, isVerti, should be computed beforehand
-  // int isVerti = fstCoord . fst - sndCoord . fst == 0 ;
-  // if this if-condition passes, it means the border is still valid,
-  // otherwise nothing is done and the thread simply goes back.
-  if (  ( isVerti
-	  && ( fstCoord . snd <= ( root -> topLeftCorner ) . snd
-  	       || sndCoord . snd >= ( root -> botRightCorner ) . snd ) )
-     || ( !( isVerti )
-	  && ( fstCoord . fst <= ( root -> topLeftCorner ) . fst
-	       || sndCoord . fst >= ( root -> botRightCorner ) . fst ) ) ) {
-    if ( root -> left == NULL && root -> right == NULL ) {
-      // do critical, end-partition, stuff
-      // for instance, call the game single-step evaluation function
-      // decide whether or not this BST node should be split
-      // (merging is not valid at end-partition BST nodes)
-    } else {
-      // do critical, non-end-partition, stuff
-      // go left and send another thread to the right
-      // whichever arrives here sooner disappears
-      // the one that arrives later gets to do the decision-making
-      // that is, decide whether or not this BST node should be
-      // merged or split, by reevaluating the entropy. (how could
-      // this entropy have changed? at end-partitions the goal is
-      // to call a game single-step evaluation function and then
-      // propagate the changes by going up)      
-    }
-  }
-}
+/* void decisionMakingLeaf ( BST* root ) { */
+/*   // check searchBorderBST, in particular the first */
+/*   // part of the inner if-statement */
+
+/*   // or, more generically, just play the game for this */
+/*   // particular section. */
+/* } */
+
+/* void decisionMakingNonLeaf ( BST* root ) { */
+/*   // check searchBorderBST, in particular the second */
+/*   // part of the inner if-statement   */
+
+/*   // or, more generically, just play the game for this */
+/*   // particular section. */
+/* } */
+
+// ------------------------------------------------------------------------------- //
+
+/* // This function must use openMP. */
+/* // The fstCoord is always either the leftmost or the topmost coord, and the */
+/* // sndCoord is always either the rightmost or the bottommost coord. */
+/* // Where is the coord (0, 0)? Top-left? Bottom-right? Neither? This must be checked. */
+/* // I assume it is on the top-left. */
+/* void searchBorderBST ( BST* root , IntPair fstCoord , IntPair sndCoord , int isVerti ) { */
+/*   if ( root == NULL ) { */
+/*     printf("ERROR: Attempted to searchBorderBST for root == NULL!") ; */
+/*     abort() ; */
+/*   } */
+/*   // this (isVerti) should be computed beforehand, as follows. */
+/*   // int isVerti = fstCoord . first - sndCoord . first == 0 ; */
+/*   // if this if-condition passes, it means the border is still valid, */
+/*   // otherwise nothing is done and the thread simply goes back. */
+/*   if (  ( isVerti */
+/* 	  && ( fstCoord . snd <= ( root -> topLeftCorner ) . snd */
+/*   	       || sndCoord . snd >= ( root -> botRightCorner ) . snd ) ) */
+/*      || ( !( isVerti ) */
+/* 	  && ( fstCoord . fst <= ( root -> topLeftCorner ) . fst */
+/* 	       || sndCoord . fst >= ( root -> botRightCorner ) . fst ) ) ) { */
+/*     if ( root -> left == NULL && root -> right == NULL ) { */
+/*       // do critical, end-partition, stuff */
+/*       // for instance, call the game single-step evaluation function */
+/*       // decide whether or not this BST node should be split */
+/*       // (merging is not valid at end-partition BST nodes) */
+
+/*       // the following condition checks if the invariant height/width matches. */
+/*       // this is only useful for when we reach a leaf, */
+/*       // for otherwise the current partition does not have to match */
+/*       // such parameters, as the goal partitions could be within it somewhere. */
+/*       // maybe my idea is wrong, though. */
+/*       if (  ( isVerti */
+/* 	      && ( fstCoord . fst == ( root -> topLeftCorner ) . fst */
+/* 	           || fstCoord . fst == ( root -> botRightCorner ) . fst ) ) */
+/* 	 || ( !( isVerti ) */
+/* 	      && ( fstCoord . snd == ( root -> topLeftCorner ) . snd */
+/* 	           || fstCoord . snd == ( root -> botRightCorner ) . snd ) ) ) { */
+/* 	decisionMakingLeaf( root ) ; */
+/*       } */
+/*     } else { */
+/*       // do critical, non-end-partition, stuff */
+/*       // go left and send another thread to the right */
+/*       // whichever arrives here sooner disappears */
+/*       // the one that arrives later gets to do the decision-making */
+/*       // that is, decide whether or not this BST node should be */
+/*       // merged or split, by reevaluating the entropy. (how could */
+/*       // this entropy have changed? at end-partitions the goal is */
+/*       // to call a game single-step evaluation function and then */
+/*       // propagate the changes by going up) */
+/*       #pragma omp task */
+/*       { */
+/* 	#pragma omp task untied */
+/* 	{ searchBorderBST( root -> left  , fstCoord , sndCoord , isVerti ) ; } */
+
+/* 	#pragma omp task untied */
+/* 	{ searchBorderBST( root -> right , fstCoord , sndCoord , isVerti ) ; } */
+
+/* 	#pragma omp taskwait */
+
+/*         decisionMakingNonLeaf( root ) ;	 */
+/*       } */
+/*     } */
+/*   } */
+/* } */
 
 // ------------------------------------------------------------------------------- //
 
@@ -467,12 +538,8 @@ void searchBorderBST ( BST* root , IntPair fstCoord , IntPair sndCoord , int isV
 // ------------------------------------------------------------------------------- //
 // ------------------------------------------------------------------------------- //
 
-// The following main() function is just
-// for trying to compile/test stuff from
-// this file uniquely from this file.
+/* int main(void) { */
+/*   return 0; */
+/* } */
 
-// int main(void) {
-//   return 0;
-// }
-
-#endif // !VECTOR
+#endif // !TREE
