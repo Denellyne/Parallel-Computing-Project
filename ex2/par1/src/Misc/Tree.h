@@ -41,10 +41,10 @@
 // ------------------------------------------------------------------------------- //
 
 // For pairs of integers.
-typedef struct IntPair {
-  int fst ;
-  int snd ;
-} IntPair ;
+typedef struct SizeTPair {
+  size_t fst ;
+  size_t snd ;
+} SizeTPair ;
 
 // ------------------------------------------------------------------------------- //
 
@@ -58,8 +58,8 @@ typedef struct IntPair {
 // alone can identify the borders of their
 // respective partition.
 typedef struct BST {
-  IntPair     topLeftCorner  ;
-  IntPair     botRightCorner ;
+  SizeTPair   topLeftCorner  ;
+  SizeTPair   botRightCorner ;
   struct BST* left           ;
   struct BST* right          ;
 } BST ;
@@ -72,13 +72,13 @@ typedef struct BST {
 // ------------------------------------------------------------------------------- //
 
 // Simple introduction and elimination forms for
-// pairs of integers (elements of the IntPair type).
+// pairs of integers (elements of the SizeTPair type).
 
-// This function, newIntPair, creates a pair out of
+// This function, newSizeTPair, creates a pair out of
 // two integers (Introduction form).
-IntPair newIntPair ( int first , int second ) {
+SizeTPair newSizeTPair ( size_t first , size_t second ) {
   return
-    ( struct IntPair )
+    ( struct SizeTPair )
       { . fst = first
       , . snd = second
       } ;
@@ -86,33 +86,33 @@ IntPair newIntPair ( int first , int second ) {
 
 // ------------------------------------------------------------------------------- //
 
-// The following two functions, fstIntPair and sndIntPair,
+// The following two functions, fstSizeTPair and sndSizeTPair,
 // each extract the first and second element of the given
 // pair, respectively (Elimination forms).
-int fstIntPair ( IntPair pair ) { return pair . fst ; }
+size_t fstSizeTPair ( SizeTPair pair ) { return pair . fst ; }
 
-int sndIntPair ( IntPair pair ) { return pair . snd ; }
+size_t sndSizeTPair ( SizeTPair pair ) { return pair . snd ; }
 
 // ------------------------------------------------------------------------------- //
 
-// The following function, printIntPair, prints a given IntPair,
+// The following function, printSizeTPair, prints a given SizeTPair,
 // that is, it shows each of its entries as a pair ( fst , snd ).
-void printIntPair ( IntPair pair ) {
+void printSizeTPair ( SizeTPair pair ) {
   printf( "( %d , %d )" , pair . fst , pair . snd ) ;
 }
 
 // ------------------------------------------------------------------------------- //
 
-// The following functions, insertLeftIntPair and insertRightIntPair,
-// exist so that insertion into either entry of an IntPair is done
+// The following functions, insertLeftSizeTPair and insertRightSizeTPair,
+// exist so that insertion into either entry of an SizeTPair is done
 // efficiently. Respectively, they insert into the fst and the snd entries.
-IntPair insertFstIntPair ( IntPair pair , int newValueFst ) {
+SizeTPair insertFstSizeTPair ( SizeTPair pair , size_t newValueFst ) {
   pair . fst = newValueFst ;
 
   return pair ;
 }
 
-IntPair insertFstSndPair ( IntPair pair , int newValueSnd ) {
+SizeTPair insertSndSizeTPair ( SizeTPair pair , size_t newValueSnd ) {
   pair . snd = newValueSnd ;
 
   return pair ;
@@ -126,11 +126,11 @@ IntPair insertFstSndPair ( IntPair pair , int newValueSnd ) {
 // which is why it requires two arguments (for each corner
 // coordinate of the map).
 
-// Also note that the IntPair arguments are not passed as
+// Also note that the SizeTPair arguments are not passed as
 // pointers, as a safety-measure. Every single pair has one
 // single owner, this way (as long as only this function is
 // the one used for BST creation)
-BST* newBST ( IntPair leftPair , IntPair rightPair ) {
+BST* newBST ( SizeTPair leftPair , SizeTPair rightPair ) {
   BST* root = ( BST* )( malloc( sizeof( BST ) ) ) ;
 
   root -> left  = NULL ;
@@ -266,7 +266,7 @@ void mergeBST ( BST* root ) {
 // As usual, all pairs must be passed as non-pointers.
 // Recall that this is merely a safety measure.
 // If need be, it can be removed.
-void splitBST ( BST* root , IntPair fstCoord , IntPair sndCoord ) {
+void splitBST ( BST* root , SizeTPair fstCoord , SizeTPair sndCoord ) {
   if ( root -> left != NULL || root -> right != NULL ) {
     printf( "\n\nERROR: Attempted to split a BST with non null children!\n\n" ) ;
     abort() ;
@@ -284,11 +284,11 @@ void printBST ( BST* root ) {
   } else {
     printf( "( BST " ) ;
 
-    printIntPair( root -> topLeftCorner  ) ;
+    printSizeTPair( root -> topLeftCorner  ) ;
 
     printf( " " ) ;
 
-    printIntPair( root -> botRightCorner ) ;
+    printSizeTPair( root -> botRightCorner ) ;
 
     printf( " " ) ;
 
@@ -310,11 +310,11 @@ void printBST ( BST* root ) {
 // ------------------------------------------------------------------------------- //
 
 // My own 2-ary min/max functions.
-int min ( int x , int y ) {
+size_t min ( size_t x , size_t y ) {
   return x < y ? x : y ;
 }
 
-int max ( int x , int y ) {
+size_t max ( size_t x , size_t y ) {
   return x > y ? x : y ;
 }
 
@@ -352,8 +352,8 @@ int max ( int x , int y ) {
 /* try tweaking the numbers using floats, but that is	    */
 /* overhead on a (possibly) frequent calculation.	    */
 /************************************************************/
-int calculateEntropy ( int nBunnies   , int nFoxes
-		     , int totalSpace , int stepIterations ) {
+size_t calculateEntropy ( size_t nBunnies   , size_t nFoxes
+		        , size_t totalSpace , size_t stepIterations ) {
   return min ( ( max ( nBunnies - nFoxes
 		     , 0
 		     )
@@ -370,7 +370,7 @@ int calculateEntropy ( int nBunnies   , int nFoxes
 
 // ------------------------------------------------------------------------------- //
 
-/* // The return type is not likely to just be an IntPair. */
+/* // The return type is not likely to just be an SizeTPair. */
 /* // Info could be stored in the BST nodes. This can be dangerous, */
 /* // since info can become outdated. */
 /* // Another solution for this is the usage of a vector for */
@@ -381,7 +381,7 @@ int calculateEntropy ( int nBunnies   , int nFoxes
 /* // valid entities for the partition. At the cost of memory, */
 /* // we might spend less time. The memory cost for this can be */
 /* // big though, since this would require recursive calls. */
-/* IntPair collectData ( BST* root ) { */
+/* SizeTPair collectData ( BST* root ) { */
 /*   // recursively going down the tree */
 /*   // it seems likely that each node should hold */
 /*   // information */
@@ -389,13 +389,13 @@ int calculateEntropy ( int nBunnies   , int nFoxes
 
 // ------------------------------------------------------------------------------- //
 
-/* // I need to create a new struct for Pairs of IntPair */
-/* // IntPairPair...? as the return type */
-/* IntPair selectCutNaive (  ) { */
+/* // I need to create a new struct for Pairs of SizeTPair */
+/* // SizeTPairPair...? as the return type */
+/* SizeTPair selectCutNaive (  ) { */
 /*   // just cut it evenly, a simple division by 2 across both axes */
 /* } */
 
-/* IntPair selectCutBalancedEntropy (  ) { */
+/* SizeTPair selectCutBalancedEntropy (  ) { */
 /*   // drag a ruler, from one side to the other, */
 /*   // until the ratio of entropy between the sides */
 /*   // shifts in proportion (from >0.5 to <=0.5, or vice-versa). */
@@ -436,13 +436,13 @@ int calculateEntropy ( int nBunnies   , int nFoxes
 /* // sndCoord is always either the rightmost or the bottommost coord. */
 /* // Where is the coord (0, 0)? Top-left? Bottom-right? Neither? This must be checked. */
 /* // I assume it is on the top-left. */
-/* void searchBorderBST ( BST* root , IntPair fstCoord , IntPair sndCoord , int isVerti ) { */
+/* void searchBorderBST ( BST* root , SizeTPair fstCoord , SizeTPair sndCoord , size_t isVerti ) { */
 /*   if ( root == NULL ) { */
 /*     printf("ERROR: Attempted to searchBorderBST for root == NULL!") ; */
 /*     abort() ; */
 /*   } */
 /*   // this (isVerti) should be computed beforehand, as follows. */
-/*   // int isVerti = fstCoord . first - sndCoord . first == 0 ; */
+/*   // size_t isVerti = fstCoord . first - sndCoord . first == 0 ; */
 /*   // if this if-condition passes, it means the border is still valid, */
 /*   // otherwise nothing is done and the thread simply goes back. */
 /*   if (  ( isVerti */
