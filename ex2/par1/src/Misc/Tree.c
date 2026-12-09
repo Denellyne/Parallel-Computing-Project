@@ -246,6 +246,7 @@ void freeBST(BST *root) {
 // development, I'd advise against its removal. It can save time.
 // The point here is that certain behaviours are meaningless.
 void mergeBST(BST *root) {
+  return;
 
   if (root->tag != Root || root->left == NULL || root->right == NULL) {
     printf("\n\nERROR: Attempted to merge a BST with null children!\n\n");

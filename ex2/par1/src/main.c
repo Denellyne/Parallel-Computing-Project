@@ -332,8 +332,14 @@ static inline int handleFox(const short hunger, const short proc,
 
 static inline bool safePlay(const BST *restrict const leaf,
                             const Entry *restrict const entity) {
-
-  return true;
+  // Returns true if the play, represented by (i, j) from entity
+  // is strictly within the partition represented by leaf.
+  // That is, it returns false if (i, j) is at the border or
+  // outside of it.
+  return entity->i > fstSizeTPair(leaf->topLeftCorner) &&
+         entity->i < fstSizeTPair(leaf->botRightCorner) &&
+         entity->j > sndSizeTPair(leaf->topLeftCorner) &&
+         entity->j < sndSizeTPair(leaf->botRightCorner);
 }
 
 static inline Vector *updateFoxStateVec(BST *restrict const leaf,
@@ -524,7 +530,7 @@ updateRabbitStateEntry(BST *restrict const root,
   } break;
   case Root:
 
-#pragma omp task shared(game)
+#pragma omp task shared(game, movesLhs)
   {
     movesLhs = updateRabbitStateEntry(root->left, game);
   }
@@ -556,7 +562,7 @@ updateFoxStateEntry(BST *restrict const root,
     break;
   case Root:
 
-#pragma omp task shared(game)
+#pragma omp task shared(game, movesLhs)
   {
     movesLhs = updateFoxStateEntry(root->left, game);
   }
@@ -820,7 +826,6 @@ int main(int argc, char *argv[]) {
   }
 
   BST *bst = init(game.c, game.boardM);
-  // printBST(bst);
   // printf("\n\n\n");
 #ifdef DEBUG
   printf("\nGen 0\n");
@@ -828,29 +833,36 @@ int main(int argc, char *argv[]) {
 #endif
   const double startTime = omp_get_wtime();
 
-  for (size_t gen = 0; gen < game.nGen; gen++) {
+#pragma omp parallel
+  {
+#pragma omp single
+    for (size_t gen = 0; gen < game.nGen; gen++) {
 
-    calculateRabbitStateEntry(bst, &game, gen);
-#pragma omp barrier
+      calculateRabbitStateEntry(bst, &game, gen);
+#pragma omp taskwait
 
-    updateRabbitStateEntry(bst, &game);
+      Vector *vec = updateRabbitStateEntry(bst, &game);
+      freeVectorPtr(vec);
 
-    simdMemcpyAndSet(game.boardM, game.swapM, EMPTY, game.r * game.c);
-    simdMemcpyAndSet(game.procArrM, game.procSwapM, INIT_PROC, game.r * game.c);
-    simdMemcpyAndSet(game.hungerArrM, game.hungerSwapM, INIT_HUNGER,
-                     game.r * game.c);
+      simdMemcpyAndSet(game.boardM, game.swapM, EMPTY, game.r * game.c);
+      simdMemcpyAndSet(game.procArrM, game.procSwapM, INIT_PROC,
+                       game.r * game.c);
+      simdMemcpyAndSet(game.hungerArrM, game.hungerSwapM, INIT_HUNGER,
+                       game.r * game.c);
 
-    calculateFoxStateEntry(bst, &game, gen);
-#pragma omp barrier
+      calculateFoxStateEntry(bst, &game, gen);
+#pragma omp taskwait
 
-    updateFoxStateEntry(bst, &game);
+      vec = updateFoxStateEntry(bst, &game);
+      freeVectorPtr(vec);
 
-    // prepare for next generation
-    swapAndClearBoard(&game);
+      // prepare for next generation
+      swapAndClearBoard(&game);
 #ifdef DEBUG
-    printf("\nGen %ld\n", gen + 1);
-    printState(&game);
+      printf("\nGen %ld\n", gen + 1);
+      printState(&game);
 #endif
+    }
   }
 
   const double endTime = omp_get_wtime();

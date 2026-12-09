@@ -55,7 +55,7 @@ static inline Vector *mergeVectors(Vector *lhs, Vector *rhs) {
     return rhs;
   }
 
-  for (size_t idx = 0; idx < lhs->size; idx++)
+  for (size_t idx = 0; idx < rhs->size; idx++)
     addNode(lhs, rhs->data[idx]);
 
   freeVectorPtr(rhs);
