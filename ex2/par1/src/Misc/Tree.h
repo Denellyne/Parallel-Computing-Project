@@ -78,7 +78,6 @@ typedef enum _TypeTree { Leaf, Root } TypeTree;
 typedef struct BST {
   SizeTPair topLeftCorner;
   SizeTPair botRightCorner;
-  TypeTree tag;
   union Type {
     struct Tree {
       struct BST *left;
@@ -87,8 +86,11 @@ typedef struct BST {
 
     Vector *vec;
   } data;
+  unsigned short foxes;
+  unsigned short rabbits;
 
-  CutAxis creationAxis;
+  CutAxis creationAxis : 1;
+  TypeTree tag : 1;
 } BST;
 
 // -------------------------------------------------------------------------------
