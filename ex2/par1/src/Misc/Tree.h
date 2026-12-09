@@ -68,7 +68,6 @@ typedef struct {
   size_t nBunnies;
   size_t nFoxes;
   size_t totalSpace;
-  size_t stepIterations;
 } PartitionInfo;
 
 // For Binary Search Trees.
@@ -149,9 +148,10 @@ size_t calculateEntropy(PartitionInfo info);
 Maybe selectCutNaive(SizeTPair topLeft, SizeTPair botRight, CutAxis axis);
 
 Maybe selectCutBalancedEntropy(SizeTPair topLeft, SizeTPair botRight,
-                               CutAxis axis, PartitionInfo info);
+			       CutAxis axis, PartitionInfo info);
 
-Maybe selectCutRandom(SizeTPair topLeft, SizeTPair botRight, CutAxis axis);
+Maybe selectCutRandom(SizeTPair topLeft, SizeTPair botRight,
+		      CutAxis axis);
 
 void searchBorderBST(BST *root, SizeTPair fstCoord, SizeTPair sndCoord,
                      size_t isVerti);

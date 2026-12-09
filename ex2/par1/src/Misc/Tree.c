@@ -422,7 +422,7 @@ size_t max(size_t x, size_t y) { return x >= y ? x : y; }
 // totalSpace
 // )
 size_t calculateEntropy(PartitionInfo info) {
-  return min((max(info.nBunnies - info.nFoxes, 0) << info.stepIterations) +
+  return min(max(info.nBunnies - info.nFoxes, 0) +
                  info.nFoxes,
              info.totalSpace);
 }
@@ -461,13 +461,12 @@ Maybe selectCutNaive(SizeTPair topLeft, SizeTPair botRight, CutAxis axis) {
 
   const size_t lowerLimit = 5;
   size_t mid;
-  short hasCut;
+  size_t hasCut;
   Maybe result = (Maybe){.hasValue = 0};
 
   switch (axis) {
   case CutHori:
-    hasCut =
-        (int)(sndSizeTPair(topLeft) - sndSizeTPair(botRight)) / 2 > lowerLimit;
+    hasCut = (sndSizeTPair(botRight) - sndSizeTPair(topLeft)) / 2 >= lowerLimit;
 
     if (hasCut) {
       mid = (sndSizeTPair(topLeft) + sndSizeTPair(botRight)) / 2;
@@ -481,8 +480,7 @@ Maybe selectCutNaive(SizeTPair topLeft, SizeTPair botRight, CutAxis axis) {
     break;
 
   case CutVerti:
-    hasCut =
-        (int)(fstSizeTPair(topLeft) - fstSizeTPair(botRight)) / 2 > lowerLimit;
+    hasCut = (fstSizeTPair(botRight) - fstSizeTPair(topLeft)) / 2 >= lowerLimit;
 
     if (hasCut) {
 
@@ -507,7 +505,7 @@ Maybe selectCutNaive(SizeTPair topLeft, SizeTPair botRight, CutAxis axis) {
 }
 
 Maybe selectCutBalancedEntropy(SizeTPair topLeft, SizeTPair botRight,
-                               CutAxis axis, PartitionInfo info) {
+			       CutAxis axis, PartitionInfo info) {
   // drag a ruler, from one side to the other,
   // until the ratio of entropy between the sides
   // shifts in proportion (from >0.5 to <=0.5, or vice-versa).
@@ -523,6 +521,9 @@ Maybe selectCutBalancedEntropy(SizeTPair topLeft, SizeTPair botRight,
   // the entities.
 
   size_t start, end, bestCut, bestDifference = SIZE_MAX;
+  size_t lowerLimitSize = 5;
+  size_t lowerLimitEntropy = 10;
+  size_t hasCut = 0;
   Maybe result = (Maybe){.hasValue = 0};
 
   switch (axis) {
@@ -546,37 +547,40 @@ Maybe selectCutBalancedEntropy(SizeTPair topLeft, SizeTPair botRight,
     break;
   }
 
-  bestCut = start;
-
-  for (size_t pos = start; pos <= end; pos++) {
+  for (size_t pos = start + lowerLimitSize; pos <= end - lowerLimitSize; pos++) {
     size_t entropyLeft = calculateEntropy(info);
     size_t entropyRight = calculateEntropy(info);
 
     size_t difference = entropyLeft > entropyRight
-                            ? (int)entropyLeft - (int)entropyRight
-                            : (int)entropyRight - (int)entropyLeft;
+                            ? entropyLeft - entropyRight
+                            : entropyRight - entropyLeft;
 
-    if (difference < bestDifference) {
+    if (difference < bestDifference && entropyLeft >= lowerLimitEntropy && entropyRight >= lowerLimitEntropy) {
       bestDifference = difference;
       bestCut = pos;
+      hasCut = 1;
     }
   }
 
   switch (axis) {
   case CutHori:
-    result.value =
+    if (hasCut) {
+      result.value =
         newSizeTPairPair(newSizeTPair(fstSizeTPair(topLeft), bestCut),
                          newSizeTPair(fstSizeTPair(botRight), bestCut));
-    result.hasValue = 1;
-
+      result.hasValue = 1;
+    }
+    
     break;
 
   case CutVerti:
-    result.value =
+    if (hasCut) {
+      result.value =
         newSizeTPairPair(newSizeTPair(bestCut, sndSizeTPair(topLeft)),
                          newSizeTPair(bestCut, sndSizeTPair(botRight)));
-    result.hasValue = 1;
-
+      result.hasValue = 1;
+    }
+    
     break;
 
   default:
@@ -587,39 +591,58 @@ Maybe selectCutBalancedEntropy(SizeTPair topLeft, SizeTPair botRight,
     break;
   }
 
+  if (!hasCut) {
+    result = selectCutNaive(topLeft, botRight, axis);
+  }
+  
   return result;
 }
 
 Maybe selectCutRandom(SizeTPair topLeft, SizeTPair botRight, CutAxis axis) {
-  // Just cut it evenly, a simple division by 2 across both axes.
+  // Randomized cut.
 
   size_t cutCoord;
   Maybe result = (Maybe){.hasValue = 0};
   srand(time(NULL));
-
+  size_t randomNumber;
+  size_t lowerLimit = 5;
+  size_t hasCut;
+  
   switch (axis) {
   case CutHori:
-    cutCoord =
-        (sndSizeTPair(topLeft) +
-         (rand() % (int)(sndSizeTPair(botRight) - sndSizeTPair(topLeft) + 1)));
+    randomNumber = (rand() % (sndSizeTPair(botRight) - sndSizeTPair(topLeft) + 1 - lowerLimit)) + lowerLimit;
 
-    result.value =
+    hasCut = (sndSizeTPair(botRight) - sndSizeTPair(topLeft)) / 2 >= lowerLimit && randomNumber >= lowerLimit + sndSizeTPair(botRight) && sndSizeTPair(topLeft) >= lowerLimit + randomNumber;
+
+    if (hasCut) {
+      cutCoord =
+        (sndSizeTPair(topLeft) +
+         (rand() % (sndSizeTPair(botRight) - sndSizeTPair(topLeft) + 1)));
+
+      result.value =
         newSizeTPairPair(newSizeTPair(fstSizeTPair(topLeft), cutCoord),
                          newSizeTPair(fstSizeTPair(botRight), cutCoord));
-    result.hasValue = 1;
-
+      result.hasValue = 1;
+    }
+    
     break;
 
   case CutVerti:
+    randomNumber = (rand() % (fstSizeTPair(botRight) - fstSizeTPair(topLeft) + 1 - lowerLimit)) + lowerLimit;
+
+    hasCut = (sndSizeTPair(botRight) - sndSizeTPair(topLeft)) / 2 >= lowerLimit && randomNumber >= 5 + fstSizeTPair(botRight) && fstSizeTPair(topLeft) >= 5 + randomNumber;
+
+    if (hasCut) {
     cutCoord =
         (fstSizeTPair(topLeft) +
-         (rand() % (int)(fstSizeTPair(botRight) - fstSizeTPair(topLeft) + 1)));
+         (rand() % (fstSizeTPair(botRight) - fstSizeTPair(topLeft) + 1)));
 
     result.value =
         newSizeTPairPair(newSizeTPair(cutCoord, sndSizeTPair(topLeft)),
                          newSizeTPair(cutCoord, sndSizeTPair(botRight)));
     result.hasValue = 1;
-
+    }
+    
     break;
 
   default:
@@ -628,6 +651,10 @@ Maybe selectCutRandom(SizeTPair topLeft, SizeTPair botRight, CutAxis axis) {
     abort();
 
     break;
+  }
+
+  if (!hasCut) {
+    result = selectCutNaive(topLeft, botRight, axis);
   }
 
   return result;
