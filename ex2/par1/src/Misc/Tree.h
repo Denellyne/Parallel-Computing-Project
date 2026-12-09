@@ -1,10 +1,12 @@
 #ifndef __TREE__HEADER__
 #define __TREE__HEADER__
 
-#include <stdlib.h>
+#include "Vector.h"
 #include <stdio.h>
+#include <stdlib.h>
 
-// ------------------------------------------------------------------------------- //
+// -------------------------------------------------------------------------------
+// //
 
 // These implementatins were not made with optimization in mind.
 
@@ -18,7 +20,8 @@
 // It may seem strange at first.
 // But fret not. It has its own advantages.
 
-// ------------------------------------------------------------------------------- //
+// -------------------------------------------------------------------------------
+// //
 
 // The order in which sections of code can be found is as follows.
 
@@ -27,36 +30,38 @@
 // Next, the code for decision-making based on entropy values
 // can be found.
 
-// ------------------------------------------------------------------------------- //
-// ------------------------------------------------------------------------------- //
+// -------------------------------------------------------------------------------
+// //
+// -------------------------------------------------------------------------------
+// //
 
 // The code sections begin here.
 
-// ------------------------------------------------------------------------------- //
-// ------------------------------------------------------------------------------- //
-
+// -------------------------------------------------------------------------------
+// //
+// -------------------------------------------------------------------------------
+// //
 
 // The code section for entropy-based decision-making follows.
 
-// ------------------------------------------------------------------------------- //
+// -------------------------------------------------------------------------------
+// //
 
 // For pairs of integers.
 typedef struct SizeTPair {
-  size_t fst ;
-  size_t snd ;
-} SizeTPair ;
+  size_t fst;
+  size_t snd;
+} SizeTPair;
 
 typedef struct SizeTPairPair {
-  SizeTPair fst ;
-  SizeTPair snd ;
-} SizeTPairPair ;
+  SizeTPair fst;
+  SizeTPair snd;
+} SizeTPairPair;
 
-// ------------------------------------------------------------------------------- //
+// -------------------------------------------------------------------------------
+// //
 
-typedef enum
-  { CutHori
-  , CutVerti
-  } CutAxis ;
+typedef enum { CutHori, CutVerti } CutAxis;
 
 // For Binary Search Trees.
 // The left and right members refer
@@ -67,88 +72,87 @@ typedef enum
 // right corners of each partition, which
 // alone can identify the borders of their
 // respective partition.
-typedef struct BST {
-  SizeTPair   topLeftCorner  ;
-  SizeTPair   botRightCorner ;
-  struct BST* left           ;
-  struct BST* right          ;
-  CutAxis     creationAxis   ;
-} BST ;
 
-// ------------------------------------------------------------------------------- //
+typedef enum _TypeTree { Leaf, Root } TypeTree;
+
+typedef struct BST {
+  SizeTPair topLeftCorner;
+  SizeTPair botRightCorner;
+  TypeTree tag;
+  union Type {
+    struct Tree {
+      struct BST *left;
+      struct BST *right;
+    } tree;
+
+    Vector *vec;
+  } data;
+
+  CutAxis creationAxis;
+} BST;
+
+// -------------------------------------------------------------------------------
+// //
 
 // Simple introduction and elimination forms for
 // pairs of integers (elements of the SizeTPair type).
 
 // This function, newSizeTPair, creates a pair out of
 // two integers (Introduction form).
-SizeTPair newSizeTPair ( size_t first , size_t second ) {
-  return
-    ( struct SizeTPair )
-      { . fst = first
-      , . snd = second
-      } ;
+SizeTPair newSizeTPair(size_t first, size_t second) {
+  return (struct SizeTPair){.fst = first, .snd = second};
 }
 
 // The same but for SizeTPairPair.
-SizeTPairPair newSizeTPairPair ( SizeTPair first , SizeTPair second ) {
-  return
-    ( struct SizeTPairPair )
-      { . fst = first
-      , . snd = second
-      } ;
+SizeTPairPair newSizeTPairPair(SizeTPair first, SizeTPair second) {
+  return (struct SizeTPairPair){.fst = first, .snd = second};
 }
 
-// ------------------------------------------------------------------------------- //
+// -------------------------------------------------------------------------------
+// //
 
 // The following two functions, fstSizeTPair and sndSizeTPair,
 // each extract the first and second element of the given
 // pair, respectively (Elimination forms).
-size_t fstSizeTPair ( SizeTPair pair ) { return pair . fst ; }
+size_t fstSizeTPair(SizeTPair pair) { return pair.fst; }
 
-size_t sndSizeTPair ( SizeTPair pair ) { return pair . snd ; }
+size_t sndSizeTPair(SizeTPair pair) { return pair.snd; }
 
 // The same but for SizeTPairPair.
-SizeTPair fstSizeTPairPair ( SizeTPairPair pair ) { return pair . fst ; }
+SizeTPair fstSizeTPairPair(SizeTPairPair pair) { return pair.fst; }
 
-SizeTPair sndSizeTPairPair ( SizeTPairPair pair ) { return pair . snd ; }
+SizeTPair sndSizeTPairPair(SizeTPairPair pair) { return pair.snd; }
 
-
-// ------------------------------------------------------------------------------- //
+// -------------------------------------------------------------------------------
+// //
 
 // The following function, printSizeTPair, prints a given SizeTPair,
 // that is, it shows each of its entries as a pair ( fst , snd ).
-void printSizeTPair ( SizeTPair pair ) {
-  printf( "( %d , %d )"
-	, fstSizeTPair( pair )
-        , sndSizeTPair( pair )
-	) ;
+void printSizeTPair(SizeTPair pair) {
+  printf("( %zu , %zu )", fstSizeTPair(pair), sndSizeTPair(pair));
 }
 
 // The same but for SizeTPairPair.
-void printSizeTPairPair ( SizeTPairPair pair ) {
-  printf( "(" ) ;
+void printSizeTPairPair(SizeTPairPair pair) {
+  printf("(");
 
-  printSizeTPair( " %d "
-		, fstSizeTPair( pair )
-		) ;
+  printSizeTPair(fstSizeTPairPair(pair));
 
-  printf( "," ) ;
+  printf(" , ");
 
-  printSizeTPair( " %d "
-		, sndSizeTPair( pair )
-		) ;
-  
-  printf( ")" ) ;
+  printSizeTPair(sndSizeTPairPair(pair));
+
+  printf(")");
 }
 
-
-// ------------------------------------------------------------------------------- //
+// -------------------------------------------------------------------------------
+// //
 
 // Commented out since this is unlikely to be useful.
 /* // The following functions, insertLeftSizeTPair and insertRightSizeTPair, */
 /* // exist so that insertion into either entry of an SizeTPair is done */
-/* // efficiently. Respectively, they insert into the fst and the snd entries. */
+/* // efficiently. Respectively, they insert into the fst and the snd entries.
+ */
 /* SizeTPair insertFstSizeTPair ( SizeTPair pair , size_t newValueFst ) { */
 /*   pair . fst = newValueFst ; */
 
@@ -161,7 +165,8 @@ void printSizeTPairPair ( SizeTPairPair pair ) {
 /*   return pair ; */
 /* } */
 
-// ------------------------------------------------------------------------------- //
+// -------------------------------------------------------------------------------
+// //
 
 // This function, newBST, creates a base, single-partition, BST.
 
@@ -173,32 +178,72 @@ void printSizeTPairPair ( SizeTPairPair pair ) {
 // pointers, as a safety-measure. Every single pair has one
 // single owner, this way (as long as only this function is
 // the one used for BST creation)
-BST* newBST ( SizeTPair leftPair , SizeTPair rightPair , CutAxis axis ) {
-  BST* root = ( BST* )( malloc( sizeof( BST ) ) ) ;
+BST *newBST(SizeTPair leftPair, SizeTPair rightPair, CutAxis axis) {
+  BST *root = (BST *)(malloc(sizeof(BST)));
+  root->tag = Root;
+  root->data.tree.left = NULL;
+  root->data.tree.right = NULL;
 
-  root -> left  = NULL ;
-  root -> right = NULL ;
+  root->topLeftCorner = leftPair;
+  root->botRightCorner = rightPair;
 
-  root -> topLeftCorner  = leftPair  ;
-  root -> botRightCorner = rightPair ;
+  root->creationAxis = axis;
 
-  root -> creationAxis = axis ;
-
-  return root ;
+  return root;
 }
 
-// ------------------------------------------------------------------------------- //
+BST *newLeaf(SizeTPair leftPair, SizeTPair rightPair, CutAxis axis) {
+  BST *root = (BST *)(malloc(sizeof(BST)));
 
-void freeBST ( BST* root ) {
-  if ( root != NULL ) {
-    freeBST( root -> left  ) ;
-    freeBST( root -> right ) ;
+  root->tag = Leaf;
+  root->data.vec = createVectorPtr(4);
 
-    free( root ) ;
+  root->topLeftCorner = leftPair;
+  root->botRightCorner = rightPair;
+
+  root->creationAxis = axis;
+
+  return root;
+}
+
+BST *newLeafVec(SizeTPair leftPair, SizeTPair rightPair, CutAxis axis,
+                Vector *vec) {
+  BST *root = (BST *)(malloc(sizeof(BST)));
+
+  root->tag = Leaf;
+  root->data.vec = vec;
+
+  root->topLeftCorner = leftPair;
+  root->botRightCorner = rightPair;
+
+  root->creationAxis = axis;
+
+  return root;
+}
+
+void init() {}
+
+// -------------------------------------------------------------------------------
+// //
+
+void freeBST(BST *root) {
+  if (root != NULL) {
+    switch (root->tag) {
+    case Leaf:
+      freeVectorPtr(root->data.vec);
+      break;
+    case Root:
+      freeBST(root->data.tree.left);
+      freeBST(root->data.tree.right);
+      break;
+    }
+
+    free(root);
   }
 }
 
-// ------------------------------------------------------------------------------- //
+// -------------------------------------------------------------------------------
+// //
 
 // Convenience functions (not necessary but might be convenient).
 
@@ -209,31 +254,30 @@ void freeBST ( BST* root ) {
 
 // Not sure if they are going to be useful.
 
-void insertLeftBST ( BST* root , BST* newLeft ) {
-  freeBST( root -> left ) ;
-
-  root -> left = newLeft ;
-}
-
-void insertRightBST ( BST* root , BST* newRight ) {
-  freeBST( root -> right ) ;
-
-  root -> right = newRight ;
-}
+// void insertLeftBST(BST *root, BST *newLeft) {
+//   freeBST(root->data.tree.left);
+//
+//   root->data.tree.left = newLeft;
+// }
+//
+// void insertRightBST(BST *root, BST *newRight) {
+//   freeBST(root->data.tree.right);
+//
+//   root->data.tree.right = newRight;
+// }
 
 // Inserts into both the left and right child nodes of a
 // given tree.
-void insertLeftRightBST ( BST* root
-			, BST* newLeft
-			, BST* newRight  ) {
-  freeBST( root -> left  ) ;
-  freeBST( root -> right ) ;
+// void insertLeftRightBST(BST *root, BST *newLeft, BST *newRight) {
+//   freeBST(root->data.tree.left);
+//   freeBST(root->data.tree.right);
+//
+//   root->data.tree.left = newLeft;
+//   root->data.tree.right = newRight;
+// }
 
-  root -> left  = newLeft  ;
-  root -> right = newRight ;
-}
-
-// ------------------------------------------------------------------------------- //
+// -------------------------------------------------------------------------------
+// //
 
 // The following function, mergeBST, takes a tree and merges its
 // children. As each node of the tree is an entire partition of
@@ -245,20 +289,25 @@ void insertLeftRightBST ( BST* root
 // to leave it only when performance actually matters. During
 // development, I'd advise against its removal. It can save time.
 // The point here is that certain behaviours are meaningless.
-void mergeBST ( BST* root ) {
-  if ( root -> left == NULL || root -> right == NULL ) {
-    printf( "\n\nERROR: Attempted to merge a BST with null children!\n\n" ) ;
-    abort() ;
+void mergeBST(BST *root) {
+  if (root->tag != Root || root->data.tree.left == NULL ||
+      root->data.tree.right == NULL) {
+    printf("\n\nERROR: Attempted to merge a BST with null children!\n\n");
+    abort();
   }
 
-  freeBST( root -> left  ) ;
-  freeBST( root -> right ) ;
+  BST *lhs = root->data.tree.left;
+  BST *rhs = root->data.tree.right;
+  root->tag = Leaf;
+  root->data.vec = lhs->data.vec;
+  lhs->data.vec = NULL;
 
-  root -> left  = NULL ;
-  root -> right = NULL ;
+  freeBST(lhs);
+  freeBST(rhs);
 }
 
-// ------------------------------------------------------------------------------- //
+// -------------------------------------------------------------------------------
+// //
 
 /**************************************************/
 /* Regarding the fstCoord and sndCoord arguments, */
@@ -312,59 +361,69 @@ void mergeBST ( BST* root ) {
 // As usual, all pairs must be passed as non-pointers.
 // Recall that this is merely a safety measure.
 // If need be, it can be removed.
-void splitBST ( BST* root , SizeTPair fstCoord , SizeTPair sndCoord ) {
-  if ( root -> left != NULL || root -> right != NULL ) {
-    printf( "\n\nERROR: Attempted to split a BST with non null children!\n\n" ) ;
-    abort() ;
-  }
+void splitBST(BST *root, SizeTPair fstCoord, SizeTPair sndCoord, CutAxis axis) {
 
-  root -> left  = newBST( root -> topLeftCorner , fstCoord   ) ;
-  root -> right = newBST( sndCoord ,  root -> botRightCorner ) ;
+  if (root->tag != Leaf || root->data.vec == NULL) {
+    printf("\n\nERROR: Attempted to split a BST with non null children!\n\n");
+    abort();
+  }
+  Vector *vec = root->data.vec;
+  root->tag = Root;
+
+  root->data.tree.left = newLeafVec(root->topLeftCorner, fstCoord, axis, vec);
+  root->data.tree.right = newLeaf(sndCoord, root->botRightCorner, axis);
 }
 
-// ------------------------------------------------------------------------------- //
+// -------------------------------------------------------------------------------
+// //
 
-void printBST ( BST* root ) {
-  if ( root == NULL ) {
-    printf( "NullTree" ) ;
+void printBST(BST *root) {
+  if (root == NULL) {
+    printf("NullTree");
   } else {
-    printf( "( BST " ) ;
+    printf("( BST ");
 
-    printSizeTPair( root -> topLeftCorner  ) ;
+    printSizeTPair(root->topLeftCorner);
 
-    printf( " " ) ;
+    printf(" ");
 
-    printSizeTPair( root -> botRightCorner ) ;
+    printSizeTPair(root->botRightCorner);
 
-    printf( " " ) ;
+    printf(" ");
+    switch (root->tag) {
+    case Leaf:
+      printf(" LEAF ");
+      break;
+    case Root:
+      printBST(root->data.tree.left);
 
-    printBST( root -> left  ) ;
+      printf(" ");
 
-    printf( " " ) ;
+      printBST(root->data.tree.right);
+      break;
+    }
 
-    printBST( root -> right ) ;
-
-    printf( " )" ) ;
+    printf(" )");
   }
 }
 
-// ------------------------------------------------------------------------------- //
-// ------------------------------------------------------------------------------- //
+// -------------------------------------------------------------------------------
+// //
+// -------------------------------------------------------------------------------
+// //
 
 // The code section for entropy-based decision-making follows.
 
-// ------------------------------------------------------------------------------- //
+// -------------------------------------------------------------------------------
+// //
 
 // My own 2-ary min/max functions.
-size_t min ( size_t x , size_t y ) {
-  return x < y ? x : y ;
-}
+size_t min(size_t x, size_t y) { return x < y ? x : y; }
 
-size_t max ( size_t x , size_t y ) {
-  return x >= y ? x : y ;
-}
+size_t max(size_t x, size_t y) { return x >= y ? x : y; }
 
-// ------------------------------------------------------------------------------- //
+// -------------------------------------------------------------------------------
+// //
 
 /************************************************************/
 /* Although this structure is predictable, it can take some */
@@ -399,24 +458,22 @@ size_t max ( size_t x , size_t y ) {
 /* overhead on a (possibly) frequent calculation.	    */
 /************************************************************/
 
-// min( ( max( nBunnies - nFoxes , 0 ) << stepIterations ) + nFoxes , totalSpace )
-size_t calculateEntropy ( size_t nBunnies   , size_t nFoxes
-		        , size_t totalSpace , size_t stepIterations ) {
-  return min ( ( max ( nBunnies - nFoxes
-		     , 0
-		     )
-	         << stepIterations
-	       ) + nFoxes
-	     , totalSpace
-	     ) ;
+// min( ( max( nBunnies - nFoxes , 0 ) << stepIterations ) + nFoxes , totalSpace
+// )
+size_t calculateEntropy(size_t nBunnies, size_t nFoxes, size_t totalSpace,
+                        size_t stepIterations) {
+  return min((max(nBunnies - nFoxes, 0) << stepIterations) + nFoxes,
+             totalSpace);
 }
 
-// ------------------------------------------------------------------------------- //
+// -------------------------------------------------------------------------------
+// //
 
 // The following functions might require access to stuff at main.c
 // (and possibly more).
 
-// ------------------------------------------------------------------------------- //
+// -------------------------------------------------------------------------------
+// //
 
 /* // The return type is not likely to just be an SizeTPair. */
 /* // Info could be stored in the BST nodes. This can be dangerous, */
@@ -435,123 +492,103 @@ size_t calculateEntropy ( size_t nBunnies   , size_t nFoxes
 /*   // information */
 /* } */
 
-// ------------------------------------------------------------------------------- //
+// -------------------------------------------------------------------------------
+// //
 
-SizeTPairPair selectCutNaive ( SizeTPair topLeft , SizeTPair botRight , CutAxis axis ) {
+SizeTPairPair selectCutNaive(SizeTPair topLeft, SizeTPair botRight,
+                             CutAxis axis) {
   // Just cut it evenly, a simple division by 2 across both axes.
 
-  size_t mid ;
-  SizeTPairPair cut ;
+  size_t mid;
+  SizeTPairPair cut;
 
-  switch ( axis ) {
-    case CutHori :
-      mid = ( sndSizeTPair( topLeft ) + sndSizeTPair( botRight ) ) / 2 ;
+  switch (axis) {
+  case CutHori:
+    mid = (sndSizeTPair(topLeft) + sndSizeTPair(botRight)) / 2;
 
-      cut =
-        newSizeTPairPair
-	  ( newSizeTPair( fstSizeTPair( topLeft  ) , mid )
-          , newSizeTPair( fstSizeTPair( botRight ) , mid )
-          ) ;
+    cut = newSizeTPairPair(newSizeTPair(fstSizeTPair(topLeft), mid),
+                           newSizeTPair(fstSizeTPair(botRight), mid));
 
-      break ;
+    break;
 
-    case CutVerti :
-      mid = ( fstSizeTPair( topLeft ) + fstSizeTPair( botRight ) ) / 2 ;
+  case CutVerti:
+    mid = (fstSizeTPair(topLeft) + fstSizeTPair(botRight)) / 2;
 
-      cut =
-        newSizeTPairPair
-          ( newSizeTPair( mid , sndSizeTPair( topLeft  ) )
-          , newSizeTPair( mid , sndSizeTPair( botRight ) )
-          ) ;
+    cut = newSizeTPairPair(newSizeTPair(mid, sndSizeTPair(topLeft)),
+                           newSizeTPair(mid, sndSizeTPair(botRight)));
 
-      break ;
+    break;
 
-    default :
-      printf( "\n\nERROR at selectCutNaive: invalid axis.\n\n" ) ;
+  default:
+    printf("\n\nERROR at selectCutNaive: invalid axis.\n\n");
 
-      abort() ;
+    abort();
 
-      break ;
+    break;
   }
 
-  return cut ;
+  return cut;
 }
 
-SizeTPairPair selectCutBalancedEntropy ( SizeTPair topLeft , SizeTPair botRight , CutAxis axis ) {
-  // drag a ruler, from one side to the other,
-  // until the ratio of entropy between the sides
-  // shifts in proportion (from >0.5 to <=0.5, or vice-versa).
+// SizeTPairPair selectCutBalancedEntropy(SizeTPair topLeft, SizeTPair botRight,
+//                                        CutAxis axis) {
+//   // drag a ruler, from one side to the other,
+//   // until the ratio of entropy between the sides
+//   // shifts in proportion (from >0.5 to <=0.5, or vice-versa).
+//
+//   // this is O(n)*C, where C is the cost of determining the entropy.
+//   // the calculation for the entropy should be rather low, so no big
+//   // worries.
+//
+//   // it is O(n) since "dragging the ruler" means iterating through
+//   // the entities from one side to the other, and recalculating
+//   // the new entropy value for each side as it goes.
+//   // hopefully, it is not expensive to be able to iterate through
+//   // the entities.
+//   return newSizeTPairPair(, );
+// }
 
-  // this is O(n)*C, where C is the cost of determining the entropy.
-  // the calculation for the entropy should be rather low, so no big
-  // worries.
-  
-  // it is O(n) since "dragging the ruler" means iterating through
-  // the entities from one side to the other, and recalculating
-  // the new entropy value for each side as it goes.
-  // hopefully, it is not expensive to be able to iterate through
-  // the entities.
-  return newSizeTPairPair(  ,  ) ;
-}
-
-SizeTPairPair selectCutRandomized ( SizeTPair topLeft , SizeTPair botRight , CutAxis axis ) {
+SizeTPairPair selectCutRandomized(SizeTPair topLeft, SizeTPair botRight,
+                                  CutAxis axis) {
   // Just cut it evenly, a simple division by 2 across both axes.
 
-  size_t cutCoord ;
-  SizeTPairPair cut ;
+  size_t cutCoord;
+  SizeTPairPair cut;
 
-  switch ( axis ) {
-    case CutHori :
-      cutCoord =
-	( sndSizeTPair( topLeft )
-	+ ( rand()
-	  % ( sndSizeTPair( botRight )
-	    - sndSizeTPair( topLeft  )
-	    + 1
-	    )
-	  )
-	) ;
-      
-      cut =
-        newSizeTPairPair
-	  ( newSizeTPair( fstSizeTPair( topLeft  ) , mid )
-          , newSizeTPair( fstSizeTPair( botRight ) , mid )
-          ) ;
+  switch (axis) {
+  case CutHori:
+    cutCoord =
+        (sndSizeTPair(topLeft) +
+         (rand() % (sndSizeTPair(botRight) - sndSizeTPair(topLeft) + 1)));
 
-      break ;
+    cut = newSizeTPairPair(newSizeTPair(fstSizeTPair(topLeft), mid),
+                           newSizeTPair(fstSizeTPair(botRight), mid));
 
-    case CutVerti :
-      cutCoord =
-	( fstSizeTPair( topLeft )
-	+ ( rand()
-	  % ( fstSizeTPair( botRight )
-	    - fstSizeTPair( topLeft  )
-	    + 1
-	    )
-	  )
-	) ;
+    break;
 
-      cut =
-        newSizeTPairPair
-          ( newSizeTPair( mid , sndSizeTPair( topLeft  ) )
-          , newSizeTPair( mid , sndSizeTPair( botRight ) )
-          ) ;
+  case CutVerti:
+    cutCoord =
+        (fstSizeTPair(topLeft) +
+         (rand() % (fstSizeTPair(botRight) - fstSizeTPair(topLeft) + 1)));
 
-      break ;
+    cut = newSizeTPairPair(newSizeTPair(mid, sndSizeTPair(topLeft)),
+                           newSizeTPair(mid, sndSizeTPair(botRight)));
 
-    default :
-      printf( "\n\nERROR at selectCutNaive: invalid axis.\n\n" ) ;
+    break;
 
-      abort() ;
+  default:
+    printf("\n\nERROR at selectCutNaive: invalid axis.\n\n");
 
-      break ;
+    abort();
+
+    break;
   }
 
-  return cut ;
-
+  return cut;
 }
 
-// ------------------------------------------------------------------------------- //
+// -------------------------------------------------------------------------------
+// //
 
 /* void decisionMakingLeaf ( BST* root ) { */
 /*   // check searchBorderBST, in particular the first */
@@ -569,74 +606,82 @@ SizeTPairPair selectCutRandomized ( SizeTPair topLeft , SizeTPair botRight , Cut
 /*   // particular section. */
 /* } */
 
-// ------------------------------------------------------------------------------- //
+// -------------------------------------------------------------------------------
+// //
 
 /* // This function must use openMP. */
-/* // The fstCoord is always either the leftmost or the topmost coord, and the */
+/* // The fstCoord is always either the leftmost or the topmost coord, and the
+ */
 /* // sndCoord is always either the rightmost or the bottommost coord. */
-/* // Where is the coord (0, 0)? Top-left? Bottom-right? Neither? This must be checked. */
+/* // Where is the coord (0, 0)? Top-left? Bottom-right? Neither? This must be
+ * checked. */
 /* // I assume it is on the top-left. */
-/* void searchBorderBST ( BST* root , SizeTPair fstCoord , SizeTPair sndCoord , size_t isVerti ) { */
-/*   if ( root == NULL ) { */
-/*     printf("ERROR: Attempted to searchBorderBST for root == NULL!") ; */
-/*     abort() ; */
-/*   } */
-/*   // this (isVerti) should be computed beforehand, as follows. */
-/*   // size_t isVerti = fstCoord . first - sndCoord . first == 0 ; */
-/*   // if this if-condition passes, it means the border is still valid, */
-/*   // otherwise nothing is done and the thread simply goes back. */
-/*   if (  ( isVerti */
-/* 	  && ( fstCoord . snd <= ( root -> topLeftCorner ) . snd */
-/*   	       || sndCoord . snd >= ( root -> botRightCorner ) . snd ) ) */
-/*      || ( !( isVerti ) */
-/* 	  && ( fstCoord . fst <= ( root -> topLeftCorner ) . fst */
-/* 	       || sndCoord . fst >= ( root -> botRightCorner ) . fst ) ) ) { */
-/*     if ( root -> left == NULL && root -> right == NULL ) { */
-/*       // do critical, end-partition, stuff */
-/*       // for instance, call the game single-step evaluation function */
-/*       // decide whether or not this BST node should be split */
-/*       // (merging is not valid at end-partition BST nodes) */
+void searchBorderBST(BST *root, SizeTPair fstCoord, SizeTPair sndCoord,
+                     size_t isVerti) {
+  if (root == NULL) {
+    printf("ERROR: Attempted to searchBorderBST for root == NULL!");
+    abort();
+  }
+  // this (isVerti) should be computed beforehand, as follows. */
+  // size_t isVerti = fstCoord . first - sndCoord . first == 0 ; */
+  // if this if-condition passes, it means the border is still valid, */
+  // otherwise nothing is done and the thread simply goes back. */
+  if ((isVerti && (fstCoord.snd <= (root->topLeftCorner).snd ||
+                   sndCoord.snd >= (root->botRightCorner).snd)) ||
+      (!(isVerti) && (fstCoord.fst <= (root->topLeftCorner).fst ||
+                      sndCoord.fst >= (root->botRightCorner).fst))) {
+    if (root->data.tree.left == NULL && root->data.tree.right == NULL) {
+      // do critical, end-partition, stuff */
+      // for instance, call the game single-step evaluation function */
+      // decide whether or not this BST node should be split */
+      // (merging is not valid at end-partition BST nodes) */
 
-/*       // the following condition checks if the invariant height/width matches. */
-/*       // this is only useful for when we reach a leaf, */
-/*       // for otherwise the current partition does not have to match */
-/*       // such parameters, as the goal partitions could be within it somewhere. */
-/*       // maybe my idea is wrong, though. */
-/*       if (  ( isVerti */
-/* 	      && ( fstCoord . fst == ( root -> topLeftCorner ) . fst */
-/* 	           || fstCoord . fst == ( root -> botRightCorner ) . fst ) ) */
-/* 	 || ( !( isVerti ) */
-/* 	      && ( fstCoord . snd == ( root -> topLeftCorner ) . snd */
-/* 	           || fstCoord . snd == ( root -> botRightCorner ) . snd ) ) ) { */
-/* 	decisionMakingLeaf( root ) ; */
-/*       } */
-/*     } else { */
-/*       // do critical, non-end-partition, stuff */
-/*       // go left and send another thread to the right */
-/*       // whichever arrives here sooner disappears */
-/*       // the one that arrives later gets to do the decision-making */
-/*       // that is, decide whether or not this BST node should be */
-/*       // merged or split, by reevaluating the entropy. (how could */
-/*       // this entropy have changed? at end-partitions the goal is */
-/*       // to call a game single-step evaluation function and then */
-/*       // propagate the changes by going up) */
-/*       #pragma omp task */
-/*       { */
-/* 	#pragma omp task untied */
-/* 	{ searchBorderBST( root -> left  , fstCoord , sndCoord , isVerti ) ; } */
+      // the following condition checks if the invariant height/width
+      // matches. */
+      // this is only useful for when we reach a leaf, */
+      // for otherwise the current partition does not have to match */
+      // such parameters, as the goal partitions could be within it
+      // somewhere. */
+      //  maybe my idea is wrong, though. */
+      if ((isVerti && (fstCoord.fst == (root->topLeftCorner).fst ||
+                       fstCoord.fst == (root->botRightCorner).fst)) ||
+          (!(isVerti) && (fstCoord.snd == (root->topLeftCorner).snd ||
+                          fstCoord.snd == (root->botRightCorner).snd))) {
 
-/* 	#pragma omp task untied */
-/* 	{ searchBorderBST( root -> right , fstCoord , sndCoord , isVerti ) ; } */
+        decisionMakingLeaf(root);
+      }
+    } else {
+// do critical, non-end-partition, stuff */
+// go left and send another thread to the right */
+// whichever arrives here sooner disappears */
+// the one that arrives later gets to do the decision-making */
+// that is, decide whether or not this BST node should be */
+// merged or split, by reevaluating the entropy. (how could */
+// this entropy have changed? at end-partitions the goal is */
+// to call a game single-step evaluation function and then */
+// propagate the changes by going up) */
+#pragma omp task
+      {
+#pragma omp task untied
+        {
+          searchBorderBST(root->data.tree.left, fstCoord, sndCoord, isVerti);
+        }
 
-/* 	#pragma omp taskwait */
+#pragma omp task untied
+        {
+          searchBorderBST(root->data.tree.right, fstCoord, sndCoord, isVerti);
+        }
 
-/*         decisionMakingNonLeaf( root ) ;	 */
-/*       } */
-/*     } */
-/*   } */
-/* } */
+#pragma omp taskwait
 
-// ------------------------------------------------------------------------------- //
+        decisionMakingNonLeaf(root);
+      }
+    }
+  }
+}
+
+// -------------------------------------------------------------------------------
+// //
 
 // TODO
 // Data-collection (for entropy) -- This means having a way to get the number of
@@ -646,9 +691,8 @@ SizeTPairPair selectCutRandomized ( SizeTPair topLeft , SizeTPair botRight , Cut
 
 // Decision-making function.
 // This has to do with baseline levels for merging/splitting.
-// However, should it not have more to do with the relative amount of entropy out
-// there?
-// A segmentation tree would be great for lazy-updates.
+// However, should it not have more to do with the relative amount of entropy
+// out there? A segmentation tree would be great for lazy-updates.
 
 // Search function.
 // A simple binary search tree function. The criterium? Intervals.
@@ -661,7 +705,7 @@ SizeTPairPair selectCutRandomized ( SizeTPair topLeft , SizeTPair botRight , Cut
 // rectangles at the same time. This means that, in a search,
 // given the whole border (the pair of points forming a stright line),
 // We must find every single partition matching that border in any way.
- 
+
 /*****************/
 /* |-------|---| */
 /* |       |   | */
@@ -670,13 +714,17 @@ SizeTPairPair selectCutRandomized ( SizeTPair topLeft , SizeTPair botRight , Cut
 /* |-----------| */
 /*****************/
 
-// ------------------------------------------------------------------------------- //
-// ------------------------------------------------------------------------------- //
+// -------------------------------------------------------------------------------
+// //
+// -------------------------------------------------------------------------------
+// //
 
 // The code sections end here.
 
-// ------------------------------------------------------------------------------- //
-// ------------------------------------------------------------------------------- //
+// -------------------------------------------------------------------------------
+// //
+// -------------------------------------------------------------------------------
+// //
 
 /* int main(void) { */
 /*   return 0; */

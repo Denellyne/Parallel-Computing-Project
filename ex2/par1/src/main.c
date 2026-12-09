@@ -111,7 +111,10 @@ static inline void handleMoveRabbit(struct Vector *const restrict head,
   case WEST:
     next_j--;
     break;
-  case EMPTY:
+  case EMPTY: {
+    game->swapM[pos] = RABBIT;
+    game->procSwapM[pos] = proc + 1;
+  }
     goto noMove;
     break;
   }
@@ -132,13 +135,13 @@ static inline void handleMoveRabbit(struct Vector *const restrict head,
                   });
 
   } else {
-  noMove:
     addNode(head, (struct Entry){.i = next_i,
                                  .j = next_j,
                                  .procreated = EMPTY,
                                  .proc = proc + 1});
   }
 
+noMove:
   DEBUG_PRINT("<HandleMoveRab>\tR(%zu,%zu) next=(%zu,%zu) "
               "game->swapM(next)='%c' proc=%d\n",
               i, j, next_i, next_j, game->swapM[game->c * next_i + next_j],
@@ -170,6 +173,9 @@ static inline void handleMoveFox(struct Vector *const restrict head,
     next_j--;
     break;
   case EMPTY:
+    game->swapM[pos] = FOX;
+    game->procSwapM[pos] = proc + 1;
+    game->hungerSwapM[pos] = hunger + 1;
     goto noMoveFox;
     break;
   }
@@ -183,14 +189,13 @@ static inline void handleMoveFox(struct Vector *const restrict head,
                                  .hunger = hunger + 1});
 
   } else {
-  noMoveFox:
-
     addNode(head, (struct Entry){.i = next_i,
                                  .j = next_j,
                                  .procreated = EMPTY,
                                  .proc = proc + 1,
                                  .hunger = hunger + 1});
   }
+noMoveFox:
 
   DEBUG_PRINT(
       "<HandleMoveFox>\tF(%zu,%zu) next=(%zu,%zu) game->swapM(next)='%c' "
