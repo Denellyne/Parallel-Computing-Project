@@ -89,7 +89,7 @@ static inline char selectMoveFox(const struct gameInfo *const restrict game,
 
 // MOVE HANDLERS
 // ----------------------------------------------------------------------------
-static inline void handleMoveRabbit(struct Vector *const restrict head,
+static inline void handleMoveRabbit(Vector *const restrict head,
                                     const struct gameInfo *restrict game,
                                     const size_t gen, const size_t i,
                                     const size_t j) {
@@ -121,13 +121,13 @@ static inline void handleMoveRabbit(struct Vector *const restrict head,
 
   if (canProc) { // Proc
 
-    addNode(head, (struct Entry){
+    addNode(head, (Entry){
                       .i = next_i,
                       .j = next_j,
                       .procreated = NORTH,
                       .proc = INIT_PROC,
                   });
-    addNode(head, (struct Entry){
+    addNode(head, (Entry){
                       .i = i,
                       .j = j,
                       .procreated = EMPTY,
@@ -135,10 +135,10 @@ static inline void handleMoveRabbit(struct Vector *const restrict head,
                   });
 
   } else {
-    addNode(head, (struct Entry){.i = next_i,
-                                 .j = next_j,
-                                 .procreated = EMPTY,
-                                 .proc = proc + 1});
+    addNode(head, (Entry){.i = next_i,
+                          .j = next_j,
+                          .procreated = EMPTY,
+                          .proc = proc + 1});
   }
 
 noMove:
@@ -148,7 +148,7 @@ noMove:
               game->procSwapM[game->c * next_i + next_j]);
 }
 
-static inline void handleMoveFox(struct Vector *const restrict head,
+static inline void handleMoveFox(Vector *const restrict head,
                                  const struct gameInfo *const restrict game,
                                  const size_t gen, const size_t i,
                                  const size_t j) {
@@ -182,18 +182,18 @@ static inline void handleMoveFox(struct Vector *const restrict head,
 
   if (canProc) {
 
-    addNode(head, (struct Entry){.i = next_i,
-                                 .j = next_j,
-                                 .procreated = direction,
-                                 .proc = INIT_PROC,
-                                 .hunger = hunger + 1});
+    addNode(head, (Entry){.i = next_i,
+                          .j = next_j,
+                          .procreated = direction,
+                          .proc = INIT_PROC,
+                          .hunger = hunger + 1});
 
   } else {
-    addNode(head, (struct Entry){.i = next_i,
-                                 .j = next_j,
-                                 .procreated = EMPTY,
-                                 .proc = proc + 1,
-                                 .hunger = hunger + 1});
+    addNode(head, (Entry){.i = next_i,
+                          .j = next_j,
+                          .procreated = EMPTY,
+                          .proc = proc + 1,
+                          .hunger = hunger + 1});
   }
 noMoveFox:
 
@@ -205,7 +205,7 @@ noMoveFox:
       game->hungerSwapM[game->c * next_i + next_j]);
 }
 
-static inline void calculateFoxState(struct Vector head[],
+static inline void calculateFoxState(Vector head[],
                                      struct gameInfo *restrict game,
                                      const size_t gen) {
   const char *restrict const board = game->boardM;
@@ -217,7 +217,7 @@ static inline void calculateFoxState(struct Vector head[],
     shared(board, r, c, head, gen, swap, procSwap, proc)
   for (size_t i = 0; i < r; i++) {
     const int id = omp_get_thread_num();
-    struct Vector *restrict const vec = &head[id];
+    Vector *restrict const vec = &head[id];
 
 #pragma GCC ivdep
     for (size_t j = 0; j < c; j++) {
@@ -243,7 +243,7 @@ static inline void calculateFoxState(struct Vector head[],
 
 // UPDATE RABBIT POSITIONS
 // ----------------------------------------------------------------------------
-static inline void calculateRabbitState(struct Vector head[],
+static inline void calculateRabbitState(Vector head[],
                                         struct gameInfo *restrict const game,
                                         const size_t gen) {
 
@@ -259,7 +259,7 @@ static inline void calculateRabbitState(struct Vector head[],
     shared(board, r, c, head, gen)
   for (size_t i = 0; i < r; i++) {
     const int id = omp_get_thread_num();
-    struct Vector *restrict const vec = &head[id];
+    Vector *restrict const vec = &head[id];
 #pragma GCC ivdep
     for (size_t j = 0; j < c; j++) {
       const size_t pos = c * i + j;
@@ -325,7 +325,7 @@ static inline int handleFox(const short hunger, const short proc,
   return 0;
 }
 
-static inline void updateFoxState(struct Vector node[],
+static inline void updateFoxState(Vector node[],
                                   struct gameInfo *restrict game) {
   const char *restrict const board = game->boardM;
   const size_t c = game->c;
@@ -336,9 +336,9 @@ static inline void updateFoxState(struct Vector node[],
   int n = 0;
 
   for (size_t id = 0; id < omp_get_max_threads(); id++) {
-    struct Vector *restrict const vec = &node[id];
+    Vector *restrict const vec = &node[id];
     for (size_t idx = 0; vec->size > idx; idx++) {
-      struct Entry head = vec->data[idx];
+      Entry head = vec->data[idx];
       const size_t pos = c * head.i + head.j;
 
       if (board[pos] == RABBIT)
@@ -375,7 +375,7 @@ static inline void updateFoxState(struct Vector node[],
   }
   game->n += n;
 }
-static inline void updateRabbitState(struct Vector node[],
+static inline void updateRabbitState(Vector node[],
                                      struct gameInfo *restrict game) {
 
   const char *restrict const board = game->boardM;
@@ -384,9 +384,9 @@ static inline void updateRabbitState(struct Vector node[],
   short *restrict const procSwap = game->procSwapM;
   int n = 0;
   for (size_t id = 0; id < omp_get_max_threads(); id++) {
-    struct Vector *restrict const vec = &node[id];
+    Vector *restrict const vec = &node[id];
     for (size_t idx = 0; idx < vec->size; idx++) {
-      const struct Entry head = vec->data[idx];
+      const Entry head = vec->data[idx];
       const size_t pos = c * head.i + head.j;
 
       if (head.procreated != EMPTY)
@@ -609,7 +609,7 @@ int main(int argc, char *argv[]) {
 #endif
   const size_t threads = omp_get_max_threads();
   const double startTime = omp_get_wtime();
-  struct Vector vec[threads];
+  Vector vec[threads];
 
 #pragma omp parallel for
   for (size_t idx = 0; idx < threads; idx++)

@@ -221,7 +221,19 @@ BST *newLeafVec(SizeTPair leftPair, SizeTPair rightPair, CutAxis axis,
   return root;
 }
 
-void init() {}
+BST *init(SizeTPair leftPair, SizeTPair rightPair, CutAxis axis) {
+  BST *root = (BST *)(malloc(sizeof(BST)));
+  root->tag = Root;
+  root->data.tree.left = NULL;
+  root->data.tree.right = NULL;
+
+  root->topLeftCorner = leftPair;
+  root->botRightCorner = rightPair;
+
+  root->creationAxis = axis;
+
+  return root;
+}
 
 // -------------------------------------------------------------------------------
 // //
