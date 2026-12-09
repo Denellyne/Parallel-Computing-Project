@@ -481,13 +481,13 @@ size_t max(size_t x, size_t y) { return x >= y ? x : y; }
 /************************************************************/
 
 // min( ( max( nBunnies - nFoxes , 0 ) << stepIterations ) + nFoxes , totalSpace )
-size_t calculateEntropy ( PartitionData data ) {
-  return min ( ( max ( data . nBunnies - data . nFoxes
+size_t calculateEntropy ( PartitionInfo info ) {
+  return min ( ( max ( info . nBunnies - info . nFoxes
 		     , 0
 		     )
-	         << data . stepIterations
-	       ) + data . nFoxes
-	     , data . totalSpace
+	         << info . stepIterations
+	       ) + info . nFoxes
+	     , info . totalSpace
 	     ) ;
 }
 
@@ -555,7 +555,7 @@ SizeTPairPair selectCutNaive(SizeTPair topLeft, SizeTPair botRight,
   return cut;
 }
 
-SizeTPairPair selectCutBalancedEntropy ( SizeTPair topLeft , SizeTPair botRight , CutAxis axis , PartitionData data ) {
+SizeTPairPair selectCutBalancedEntropy ( SizeTPair topLeft , SizeTPair botRight , CutAxis axis , PartitionInfo info ) {
   // drag a ruler, from one side to the other,
   // until the ratio of entropy between the sides
   // shifts in proportion (from >0.5 to <=0.5, or vice-versa).
@@ -597,8 +597,8 @@ SizeTPairPair selectCutBalancedEntropy ( SizeTPair topLeft , SizeTPair botRight 
   bestCut = start ;
 
   for ( size_t pos = start ; pos <= end ; pos++ ) {
-    size_t entropyLeft  = calculateEntropy( data ) ;
-    size_t entropyRight = calculateEntropy( data ) ;
+    size_t entropyLeft  = calculateEntropy( info ) ;
+    size_t entropyRight = calculateEntropy( info ) ;
 
     size_t difference =
       entropyLeft > entropyRight
@@ -654,8 +654,8 @@ SizeTPairPair selectCutRandom ( SizeTPair topLeft , SizeTPair botRight , CutAxis
         (sndSizeTPair(topLeft) +
          (rand() % (sndSizeTPair(botRight) - sndSizeTPair(topLeft) + 1)));
 
-    cut = newSizeTPairPair(newSizeTPair(fstSizeTPair(topLeft), mid),
-                           newSizeTPair(fstSizeTPair(botRight), mid));
+    cut = newSizeTPairPair(newSizeTPair(fstSizeTPair(topLeft), cutCoord),
+                           newSizeTPair(fstSizeTPair(botRight), cutCoord));
 
     break;
 
@@ -664,8 +664,8 @@ SizeTPairPair selectCutRandom ( SizeTPair topLeft , SizeTPair botRight , CutAxis
         (fstSizeTPair(topLeft) +
          (rand() % (fstSizeTPair(botRight) - fstSizeTPair(topLeft) + 1)));
 
-    cut = newSizeTPairPair(newSizeTPair(mid, sndSizeTPair(topLeft)),
-                           newSizeTPair(mid, sndSizeTPair(botRight)));
+    cut = newSizeTPairPair(newSizeTPair(cutCoord, sndSizeTPair(topLeft)),
+                           newSizeTPair(cutCoord, sndSizeTPair(botRight)));
 
     break;
 
