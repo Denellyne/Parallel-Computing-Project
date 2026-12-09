@@ -1,4 +1,5 @@
 #include "Misc/Misc.h"
+#include "Misc/Tree.h"
 #include "Misc/Vector.h"
 #include <omp.h>
 #include <stdalign.h>
@@ -603,6 +604,10 @@ int main(int argc, char *argv[]) {
     }
   }
 
+  BST *bst = init(game.c);
+  printBST(bst);
+  freeBST(bst);
+  return 0;
 #ifdef DEBUG
   printf("\nGen 0\n");
   printState(&game);

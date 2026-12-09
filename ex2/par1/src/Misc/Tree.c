@@ -1,4 +1,6 @@
 #include "Tree.h"
+#include <omp.h>
+#include <time.h>
 
 // Simple introduction and elimination forms for
 // pairs of integers (elements of the SizeTPair type).
@@ -127,20 +129,39 @@ BST *newLeafVec(SizeTPair leftPair, SizeTPair rightPair, CutAxis axis,
   return root;
 }
 
-BST *init(SizeTPair leftPair, SizeTPair rightPair) {
-  BST *root = (BST *)(malloc(sizeof(BST)));
-  root->tag = Leaf;
-  root->vec = createVectorPtr(4);
+BST *initPrivate(BST *root) {
 
-  root->topLeftCorner = leftPair;
-  root->botRightCorner = rightPair;
-
-  root->creationAxis = CutHori;
   SizeTPairPair p = selectCutNaive(root->topLeftCorner, root->botRightCorner,
                                    root->creationAxis);
   splitBST(root, p.fst, p.snd);
 
+#pragma omp task
+  {
+#pragma omp task untied
+    {
+      initPrivate(root->left);
+    }
+
+#pragma omp task untied
+    {
+      initPrivate(root->right);
+    }
+
+#pragma omp taskwait
+  }
   return root;
+}
+
+BST *init(const size_t maxSize) {
+  BST *root = (BST *)(malloc(sizeof(BST)));
+  root->tag = Leaf;
+  root->vec = createVectorPtr(4);
+
+  root->topLeftCorner = (SizeTPair){.fst = 0, .snd = 0};
+  root->botRightCorner = (SizeTPair){.fst = maxSize - 1, .snd = maxSize - 1};
+
+  root->creationAxis = CutVerti;
+  return initPrivate(root);
 }
 
 // -------------------------------------------------------------------------------
@@ -290,42 +311,58 @@ void splitBST(BST *root, SizeTPair fstCoord, SizeTPair sndCoord) {
   root->tag = Root;
 
   root->left =
-      newLeafVec(root->topLeftCorner, fstCoord, !root->creationAxis, vec);
-  root->right = newLeaf(sndCoord, root->botRightCorner, !root->creationAxis);
+      newLeafVec(root->topLeftCorner, sndCoord, !root->creationAxis, vec);
+  root->right = newLeaf(fstCoord, root->botRightCorner, !root->creationAxis);
 }
 
 // -------------------------------------------------------------------------------
 // //
 
-void printBST(BST *root) {
+void printLEAF(BST *root, const int indent) {
+  printf("%d ( LEAF ", indent);
+
+  printSizeTPair(root->topLeftCorner);
+
+  printf(" ");
+
+  printSizeTPair(root->botRightCorner);
+
+  printf(" )");
+}
+void printBSTPriv(BST *root, const int indent) {
+  for (int i = 0; i < indent; i++)
+    printf("  ");
   if (root == NULL) {
     printf("NullTree");
   } else {
-    printf("( BST ");
-
-    printSizeTPair(root->topLeftCorner);
-
-    printf(" ");
-
-    printSizeTPair(root->botRightCorner);
-
-    printf(" ");
     switch (root->tag) {
     case Leaf:
-      printf(" LEAF ");
+      printLEAF(root, indent);
       break;
     case Root:
-      printBST(root->left);
+
+      printf("%d ( BST ", indent);
+
+      printSizeTPair(root->topLeftCorner);
 
       printf(" ");
 
-      printBST(root->right);
+      printSizeTPair(root->botRightCorner);
+
+      printf(" \n");
+
+      printBSTPriv(root->left, indent + 1);
+
+      printf(" \n");
+
+      printBSTPriv(root->right, indent + 1);
       break;
     }
 
     printf(" )");
   }
 }
+void printBST(BST *root) { printBSTPriv(root, 0); }
 
 // -------------------------------------------------------------------------------
 // //
@@ -378,7 +415,8 @@ size_t max(size_t x, size_t y) { return x >= y ? x : y; }
 /* overhead on a (possibly) frequent calculation.	    */
 /************************************************************/
 
-// min( ( max( nBunnies - nFoxes , 0 ) << stepIterations ) + nFoxes , totalSpace
+// min( ( max( nBunnies - nFoxes , 0 ) << stepIterations ) + nFoxes ,
+// totalSpace
 // )
 size_t calculateEntropy(PartitionInfo info) {
   return min((max(info.nBunnies - info.nFoxes, 0) << info.stepIterations) +
@@ -535,6 +573,7 @@ SizeTPairPair selectCutRandom(SizeTPair topLeft, SizeTPair botRight,
 
   size_t cutCoord;
   SizeTPairPair cut;
+  srand(time(NULL));
 
   switch (axis) {
   case CutHori:
@@ -597,69 +636,69 @@ SizeTPairPair selectCutRandom(SizeTPair topLeft, SizeTPair botRight,
 /* // Where is the coord (0, 0)? Top-left? Bottom-right? Neither? This must be
  * checked. */
 /* // I assume it is on the top-left. */
-void searchBorderBST(BST *root, SizeTPair fstCoord, SizeTPair sndCoord,
-                     size_t isVerti) {
-  if (root == NULL) {
-    printf("ERROR: Attempted to searchBorderBST for root == NULL!");
-    abort();
-  }
-  // this (isVerti) should be computed beforehand, as follows. */
-  // size_t isVerti = fstCoord . first - sndCoord . first == 0 ; */
-  // if this if-condition passes, it means the border is still valid, */
-  // otherwise nothing is done and the thread simply goes back. */
-  if ((isVerti && (fstCoord.snd <= (root->topLeftCorner).snd ||
-                   sndCoord.snd >= (root->botRightCorner).snd)) ||
-      (!(isVerti) && (fstCoord.fst <= (root->topLeftCorner).fst ||
-                      sndCoord.fst >= (root->botRightCorner).fst))) {
-    if (root->left == NULL && root->right == NULL) {
-      // do critical, end-partition, stuff */
-      // for instance, call the game single-step evaluation function */
-      // decide whether or not this BST node should be split */
-      // (merging is not valid at end-partition BST nodes) */
-
-      // the following condition checks if the invariant height/width
-      // matches. */
-      // this is only useful for when we reach a leaf, */
-      // for otherwise the current partition does not have to match */
-      // such parameters, as the goal partitions could be within it
-      // somewhere. */
-      //  maybe my idea is wrong, though. */
-      if ((isVerti && (fstCoord.fst == (root->topLeftCorner).fst ||
-                       fstCoord.fst == (root->botRightCorner).fst)) ||
-          (!(isVerti) && (fstCoord.snd == (root->topLeftCorner).snd ||
-                          fstCoord.snd == (root->botRightCorner).snd))) {
-
-        decisionMakingLeaf(root);
-      }
-    } else {
-// do critical, non-end-partition, stuff */
-// go left and send another thread to the right */
-// whichever arrives here sooner disappears */
-// the one that arrives later gets to do the decision-making */
-// that is, decide whether or not this BST node should be */
-// merged or split, by reevaluating the entropy. (how could */
-// this entropy have changed? at end-partitions the goal is */
-// to call a game single-step evaluation function and then */
-// propagate the changes by going up) */
-#pragma omp task
-      {
-#pragma omp task untied
-        {
-          searchBorderBST(root->left, fstCoord, sndCoord, isVerti);
-        }
-
-#pragma omp task untied
-        {
-          searchBorderBST(root->right, fstCoord, sndCoord, isVerti);
-        }
-
-#pragma omp taskwait
-
-        decisionMakingNonLeaf(root);
-      }
-    }
-  }
-}
+// void searchBorderBST(BST *root, SizeTPair fstCoord, SizeTPair sndCoord,
+//                      size_t isVerti) {
+//   if (root == NULL) {
+//     printf("ERROR: Attempted to searchBorderBST for root == NULL!");
+//     abort();
+//   }
+//   // this (isVerti) should be computed beforehand, as follows. */
+//   // size_t isVerti = fstCoord . first - sndCoord . first == 0 ; */
+//   // if this if-condition passes, it means the border is still valid, */
+//   // otherwise nothing is done and the thread simply goes back. */
+//   if ((isVerti && (fstCoord.snd <= (root->topLeftCorner).snd ||
+//                    sndCoord.snd >= (root->botRightCorner).snd)) ||
+//       (!(isVerti) && (fstCoord.fst <= (root->topLeftCorner).fst ||
+//                       sndCoord.fst >= (root->botRightCorner).fst))) {
+//     if (root->left == NULL && root->right == NULL) {
+//       // do critical, end-partition, stuff */
+//       // for instance, call the game single-step evaluation function */
+//       // decide whether or not this BST node should be split */
+//       // (merging is not valid at end-partition BST nodes) */
+//
+//       // the following condition checks if the invariant height/width
+//       // matches. */
+//       // this is only useful for when we reach a leaf, */
+//       // for otherwise the current partition does not have to match */
+//       // such parameters, as the goal partitions could be within it
+//       // somewhere. */
+//       //  maybe my idea is wrong, though. */
+//       if ((isVerti && (fstCoord.fst == (root->topLeftCorner).fst ||
+//                        fstCoord.fst == (root->botRightCorner).fst)) ||
+//           (!(isVerti) && (fstCoord.snd == (root->topLeftCorner).snd ||
+//                           fstCoord.snd == (root->botRightCorner).snd))) {
+//
+//         decisionMakingLeaf(root);
+//       }
+//     } else {
+// // do critical, non-end-partition, stuff */
+// // go left and send another thread to the right */
+// // whichever arrives here sooner disappears */
+// // the one that arrives later gets to do the decision-making */
+// // that is, decide whether or not this BST node should be */
+// // merged or split, by reevaluating the entropy. (how could */
+// // this entropy have changed? at end-partitions the goal is */
+// // to call a game single-step evaluation function and then */
+// // propagate the changes by going up) */
+// #pragma omp task
+//       {
+// #pragma omp task untied
+//         {
+//           searchBorderBST(root->left, fstCoord, sndCoord, isVerti);
+//         }
+//
+// #pragma omp task untied
+//         {
+//           searchBorderBST(root->right, fstCoord, sndCoord, isVerti);
+//         }
+//
+// #pragma omp taskwait
+//
+//         decisionMakingNonLeaf(root);
+//       }
+//     }
+//   }
+// }
 
 // -------------------------------------------------------------------------------
 // //

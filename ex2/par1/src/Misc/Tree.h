@@ -125,7 +125,7 @@ BST *newLeaf(SizeTPair leftPair, SizeTPair rightPair, CutAxis axis);
 BST *newLeafVec(SizeTPair leftPair, SizeTPair rightPair, CutAxis axis,
                 Vector *vec);
 
-BST *init(SizeTPair leftPair, SizeTPair rightPair);
+BST *init(const size_t maxSize);
 
 void freeBST(BST *root);
 

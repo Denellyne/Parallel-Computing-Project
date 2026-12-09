@@ -3,7 +3,7 @@ BFLAGS =
 CFLAGS = -O2 -ftree-vectorize  -fvect-cost-model=dynamic -fno-math-errno -fno-trapping-math -ffinite-loops -fpredictive-commoning -ffinite-math-only -march=native -ffast-math  -flto  -fno-semantic-interposition -fvisibility=hidden -fdata-sections -ffunction-sections -lm -fopenmp
 OBJ := $(shell find . -name '*.c')
 TEST := *.md
-DEBUG = -g -Wall -Wextra -pedantic
+DEBUG = -Og -g -Wall -Wextra -pedantic -fsanitize=undefined,address -lm -fopenmp
 OUT = ../bin/main
 CORES = ./cores/core.*
 
@@ -20,9 +20,9 @@ run: $(OBJ)
 	$(CXX) $(BFLAGS) $(CFLAGS) $(OBJ) -o $(OUT) 
 	 $(OUT)
 
-debug: 
+debug: $(OBJ)
 	@echo "Compiling..."
-	$(CXX) $(DEBUG) $(CFLAGS) $(INCLUDES) -o $(OUT)
+	$(CXX) $(DEBUG) $(BFLAGS) $(OBJ) -o $(OUT)
 
 dr:
 	@echo "Compiling..."
