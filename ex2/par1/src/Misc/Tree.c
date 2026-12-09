@@ -453,27 +453,38 @@ size_t calculateEntropy(PartitionInfo info) {
 // -------------------------------------------------------------------------------
 // //
 
-SizeTPairPair selectCutNaive(SizeTPair topLeft, SizeTPair botRight,
+Maybe selectCutNaive(SizeTPair topLeft, SizeTPair botRight,
                              CutAxis axis) {
   // Just cut it evenly, a simple division by 2 across both axes.
 
   size_t mid;
   SizeTPairPair cut;
+  size_t hasCut;
+  size_t lowerLimit = 5;
+  Maybe result;
 
   switch (axis) {
   case CutHori:
-    mid = (sndSizeTPair(topLeft) + sndSizeTPair(botRight)) / 2;
+    hasCut = (sndSizeTPair(topLeft) - sndSizeTPair(botRight)) / 2 > lowerLimit;
 
-    cut = newSizeTPairPair(newSizeTPair(fstSizeTPair(topLeft), mid),
-                           newSizeTPair(fstSizeTPair(botRight), mid));
+    if (hasCut) {
+      mid = (sndSizeTPair(topLeft) + sndSizeTPair(botRight)) / 2;
+
+      cut = newSizeTPairPair(newSizeTPair(fstSizeTPair(topLeft), mid),
+			     newSizeTPair(fstSizeTPair(botRight), mid));
+    }
 
     break;
 
   case CutVerti:
-    mid = (fstSizeTPair(topLeft) + fstSizeTPair(botRight)) / 2;
+    hasCut = (fstSizeTPair(topLeft) - fstSizeTPair(botRight)) / 2 > lowerLimit;
 
-    cut = newSizeTPairPair(newSizeTPair(mid, sndSizeTPair(topLeft)),
-                           newSizeTPair(mid, sndSizeTPair(botRight)));
+    if (hasCut) {
+      mid = (fstSizeTPair(topLeft) + fstSizeTPair(botRight)) / 2;
+      
+      cut = newSizeTPairPair(newSizeTPair(mid, sndSizeTPair(topLeft)),
+			     newSizeTPair(mid, sndSizeTPair(botRight)));
+    }
 
     break;
 
@@ -485,7 +496,14 @@ SizeTPairPair selectCutNaive(SizeTPair topLeft, SizeTPair botRight,
     break;
   }
 
-  return cut;
+  if (hasCut) {
+    result.hasValue = 1;
+    result.value = cut;
+  } else {
+    result.hasValue = 0;
+  }
+
+  return result;
 }
 
 SizeTPairPair selectCutBalancedEntropy(SizeTPair topLeft, SizeTPair botRight,

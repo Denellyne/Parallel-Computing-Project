@@ -101,6 +101,11 @@ typedef struct BST {
   TypeTree tag : 1;
 } BST;
 
+typedef struct _Maybe {
+  unsigned short hasValue : 1;
+  SizeTPairPair value;
+} Maybe;
+
 // -------------------------------------------------------------------------------
 // //
 
@@ -141,8 +146,8 @@ size_t max(size_t x, size_t y);
 
 size_t calculateEntropy(PartitionInfo info);
 
-SizeTPairPair selectCutNaive(SizeTPair topLeft, SizeTPair botRight,
-                             CutAxis axis);
+Maybe selectCutNaive(SizeTPair topLeft, SizeTPair botRight,
+		     CutAxis axis);
 
 SizeTPairPair selectCutBalancedEntropy(SizeTPair topLeft, SizeTPair botRight,
                                        CutAxis axis, PartitionInfo info);
