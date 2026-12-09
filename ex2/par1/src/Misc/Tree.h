@@ -46,7 +46,17 @@ typedef struct SizeTPair {
   size_t snd ;
 } SizeTPair ;
 
+typedef struct SizeTPairPair {
+  SizeTPair fst ;
+  SizeTPair snd ;
+} SizeTPairPair ;
+
 // ------------------------------------------------------------------------------- //
+
+typedef enum
+  { CutHori
+  , CutVerti
+  } CutAxis ;
 
 // For Binary Search Trees.
 // The left and right members refer
@@ -62,12 +72,8 @@ typedef struct BST {
   SizeTPair   botRightCorner ;
   struct BST* left           ;
   struct BST* right          ;
+  CutAxis     creationAxis   ;
 } BST ;
-
-// ------------------------------------------------------------------------------- //
-
-// The CutAxis enum is probably not going to be useful.
-// enum CutAxis { CutHori , CutVerti } ;
 
 // ------------------------------------------------------------------------------- //
 
@@ -84,6 +90,15 @@ SizeTPair newSizeTPair ( size_t first , size_t second ) {
       } ;
 }
 
+// The same but for SizeTPairPair.
+SizeTPairPair newSizeTPairPair ( SizeTPair first , SizeTPair second ) {
+  return
+    ( struct SizeTPairPair )
+      { . fst = first
+      , . snd = second
+      } ;
+}
+
 // ------------------------------------------------------------------------------- //
 
 // The following two functions, fstSizeTPair and sndSizeTPair,
@@ -93,30 +108,58 @@ size_t fstSizeTPair ( SizeTPair pair ) { return pair . fst ; }
 
 size_t sndSizeTPair ( SizeTPair pair ) { return pair . snd ; }
 
+// The same but for SizeTPairPair.
+SizeTPair fstSizeTPairPair ( SizeTPairPair pair ) { return pair . fst ; }
+
+SizeTPair sndSizeTPairPair ( SizeTPairPair pair ) { return pair . snd ; }
+
+
 // ------------------------------------------------------------------------------- //
 
 // The following function, printSizeTPair, prints a given SizeTPair,
 // that is, it shows each of its entries as a pair ( fst , snd ).
 void printSizeTPair ( SizeTPair pair ) {
-  printf( "( %d , %d )" , pair . fst , pair . snd ) ;
+  printf( "( %d , %d )"
+	, fstSizeTPair( pair )
+        , sndSizeTPair( pair )
+	) ;
 }
+
+// The same but for SizeTPairPair.
+void printSizeTPairPair ( SizeTPairPair pair ) {
+  printf( "(" ) ;
+
+  printSizeTPair( " %d "
+		, fstSizeTPair( pair )
+		) ;
+
+  printf( "," ) ;
+
+  printSizeTPair( " %d "
+		, sndSizeTPair( pair )
+		) ;
+  
+  printf( ")" ) ;
+}
+
 
 // ------------------------------------------------------------------------------- //
 
-// The following functions, insertLeftSizeTPair and insertRightSizeTPair,
-// exist so that insertion into either entry of an SizeTPair is done
-// efficiently. Respectively, they insert into the fst and the snd entries.
-SizeTPair insertFstSizeTPair ( SizeTPair pair , size_t newValueFst ) {
-  pair . fst = newValueFst ;
+// Commented out since this is unlikely to be useful.
+/* // The following functions, insertLeftSizeTPair and insertRightSizeTPair, */
+/* // exist so that insertion into either entry of an SizeTPair is done */
+/* // efficiently. Respectively, they insert into the fst and the snd entries. */
+/* SizeTPair insertFstSizeTPair ( SizeTPair pair , size_t newValueFst ) { */
+/*   pair . fst = newValueFst ; */
 
-  return pair ;
-}
+/*   return pair ; */
+/* } */
 
-SizeTPair insertSndSizeTPair ( SizeTPair pair , size_t newValueSnd ) {
-  pair . snd = newValueSnd ;
+/* SizeTPair insertSndSizeTPair ( SizeTPair pair , size_t newValueSnd ) { */
+/*   pair . snd = newValueSnd ; */
 
-  return pair ;
-}
+/*   return pair ; */
+/* } */
 
 // ------------------------------------------------------------------------------- //
 
@@ -130,13 +173,16 @@ SizeTPair insertSndSizeTPair ( SizeTPair pair , size_t newValueSnd ) {
 // pointers, as a safety-measure. Every single pair has one
 // single owner, this way (as long as only this function is
 // the one used for BST creation)
-BST* newBST ( SizeTPair leftPair , SizeTPair rightPair ) {
+BST* newBST ( SizeTPair leftPair , SizeTPair rightPair , CutAxis axis ) {
   BST* root = ( BST* )( malloc( sizeof( BST ) ) ) ;
 
   root -> left  = NULL ;
   root -> right = NULL ;
+
   root -> topLeftCorner  = leftPair  ;
   root -> botRightCorner = rightPair ;
+
+  root -> creationAxis = axis ;
 
   return root ;
 }
@@ -315,7 +361,7 @@ size_t min ( size_t x , size_t y ) {
 }
 
 size_t max ( size_t x , size_t y ) {
-  return x > y ? x : y ;
+  return x >= y ? x : y ;
 }
 
 // ------------------------------------------------------------------------------- //
@@ -352,6 +398,8 @@ size_t max ( size_t x , size_t y ) {
 /* try tweaking the numbers using floats, but that is	    */
 /* overhead on a (possibly) frequent calculation.	    */
 /************************************************************/
+
+// min( ( max( nBunnies - nFoxes , 0 ) << stepIterations ) + nFoxes , totalSpace )
 size_t calculateEntropy ( size_t nBunnies   , size_t nFoxes
 		        , size_t totalSpace , size_t stepIterations ) {
   return min ( ( max ( nBunnies - nFoxes
@@ -389,27 +437,119 @@ size_t calculateEntropy ( size_t nBunnies   , size_t nFoxes
 
 // ------------------------------------------------------------------------------- //
 
-/* // I need to create a new struct for Pairs of SizeTPair */
-/* // SizeTPairPair...? as the return type */
-/* SizeTPair selectCutNaive (  ) { */
-/*   // just cut it evenly, a simple division by 2 across both axes */
-/* } */
+SizeTPairPair selectCutNaive ( SizeTPair topLeft , SizeTPair botRight , CutAxis axis ) {
+  // Just cut it evenly, a simple division by 2 across both axes.
 
-/* SizeTPair selectCutBalancedEntropy (  ) { */
-/*   // drag a ruler, from one side to the other, */
-/*   // until the ratio of entropy between the sides */
-/*   // shifts in proportion (from >0.5 to <=0.5, or vice-versa). */
+  size_t mid ;
+  SizeTPairPair cut ;
 
-/*   // this is O(n)*C, where C is the cost of determining the entropy. */
-/*   // the calculation for the entropy should be rather low, so no big */
-/*   // worries. */
+  switch ( axis ) {
+    case CutHori :
+      mid = ( sndSizeTPair( topLeft ) + sndSizeTPair( botRight ) ) / 2 ;
+
+      cut =
+        newSizeTPairPair
+	  ( newSizeTPair( fstSizeTPair( topLeft  ) , mid )
+          , newSizeTPair( fstSizeTPair( botRight ) , mid )
+          ) ;
+
+      break ;
+
+    case CutVerti :
+      mid = ( fstSizeTPair( topLeft ) + fstSizeTPair( botRight ) ) / 2 ;
+
+      cut =
+        newSizeTPairPair
+          ( newSizeTPair( mid , sndSizeTPair( topLeft  ) )
+          , newSizeTPair( mid , sndSizeTPair( botRight ) )
+          ) ;
+
+      break ;
+
+    default :
+      printf( "\n\nERROR at selectCutNaive: invalid axis.\n\n" ) ;
+
+      abort() ;
+
+      break ;
+  }
+
+  return cut ;
+}
+
+SizeTPairPair selectCutBalancedEntropy ( SizeTPair topLeft , SizeTPair botRight , CutAxis axis ) {
+  // drag a ruler, from one side to the other,
+  // until the ratio of entropy between the sides
+  // shifts in proportion (from >0.5 to <=0.5, or vice-versa).
+
+  // this is O(n)*C, where C is the cost of determining the entropy.
+  // the calculation for the entropy should be rather low, so no big
+  // worries.
   
-/*   // it is O(n) since "dragging the ruler" means iterating through */
-/*   // the entities from one side to the other, and recalculating */
-/*   // the new entropy value for each side as it goes. */
-/*   // hopefully, it is not expensive to be able to iterate through */
-/*   // the entities. */
-/* } */
+  // it is O(n) since "dragging the ruler" means iterating through
+  // the entities from one side to the other, and recalculating
+  // the new entropy value for each side as it goes.
+  // hopefully, it is not expensive to be able to iterate through
+  // the entities.
+  return newSizeTPairPair(  ,  ) ;
+}
+
+SizeTPairPair selectCutRandomized ( SizeTPair topLeft , SizeTPair botRight , CutAxis axis ) {
+  // Just cut it evenly, a simple division by 2 across both axes.
+
+  size_t cutCoord ;
+  SizeTPairPair cut ;
+
+  switch ( axis ) {
+    case CutHori :
+      cutCoord =
+	( sndSizeTPair( topLeft )
+	+ ( rand()
+	  % ( sndSizeTPair( botRight )
+	    - sndSizeTPair( topLeft  )
+	    + 1
+	    )
+	  )
+	) ;
+      
+      cut =
+        newSizeTPairPair
+	  ( newSizeTPair( fstSizeTPair( topLeft  ) , mid )
+          , newSizeTPair( fstSizeTPair( botRight ) , mid )
+          ) ;
+
+      break ;
+
+    case CutVerti :
+      cutCoord =
+	( fstSizeTPair( topLeft )
+	+ ( rand()
+	  % ( fstSizeTPair( botRight )
+	    - fstSizeTPair( topLeft  )
+	    + 1
+	    )
+	  )
+	) ;
+
+      cut =
+        newSizeTPairPair
+          ( newSizeTPair( mid , sndSizeTPair( topLeft  ) )
+          , newSizeTPair( mid , sndSizeTPair( botRight ) )
+          ) ;
+
+      break ;
+
+    default :
+      printf( "\n\nERROR at selectCutNaive: invalid axis.\n\n" ) ;
+
+      abort() ;
+
+      break ;
+  }
+
+  return cut ;
+
+}
 
 // ------------------------------------------------------------------------------- //
 
