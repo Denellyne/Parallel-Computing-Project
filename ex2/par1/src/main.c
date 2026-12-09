@@ -59,13 +59,17 @@ static inline char _selectMove(const struct gameInfo *restrict const game,
   char moves[4]; // priority - N,E,S,W
 
   // Can move N?
-  if (checkDirection(board[pos - c], row == 0) == target)
+  if ((int)pos - (int)c > 0 &&
+      checkDirection(board[pos - c], row == 0) == target)
     moves[i++] = NORTH;
-  if (checkDirection(board[pos + 1], col + 1 == c) == target)
+  if ((int)pos + (int)1 < game->r * game->c &&
+      checkDirection(board[pos + 1], col + 1 == c) == target)
     moves[i++] = EAST;
-  if (checkDirection(board[pos + c], row + 1 == r) == target)
+  if ((int)pos + (int)c < game->r * game->c &&
+      checkDirection(board[pos + c], row + 1 == r) == target)
     moves[i++] = SOUTH;
-  if (checkDirection(board[pos - 1], col == 0) == target)
+  if ((int)pos - (int)1 > 0 &&
+      checkDirection(board[pos - 1], col == 0) == target)
     moves[i++] = WEST;
 
   DEBUG_PRINT(
@@ -206,23 +210,21 @@ noMoveFox:
       game->hungerSwapM[game->c * next_i + next_j]);
 }
 
-static inline void calculateFoxState(Vector head[],
+static inline void calculateFoxState(BST *restrict const leaf,
                                      struct gameInfo *restrict game,
                                      const size_t gen) {
   const char *restrict const board = game->boardM;
-  const size_t r = game->r, c = game->c;
+  const size_t r = leaf->botRightCorner.snd, c = leaf->botRightCorner.fst;
   char *restrict const swap = game->swapM;
   short *restrict const procSwap = game->procSwapM;
   const short *restrict const proc = game->procArrM;
-#pragma omp parallel for collapse(1) schedule(guided)                          \
-    shared(board, r, c, head, gen, swap, procSwap, proc)
-  for (size_t i = 0; i < r; i++) {
-    const int id = omp_get_thread_num();
-    Vector *restrict const vec = &head[id];
+  Vector *restrict const vec = leaf->vec;
 
+  for (size_t i = leaf->topLeftCorner.snd; i < r; i++) {
 #pragma GCC ivdep
-    for (size_t j = 0; j < c; j++) {
-      const size_t pos = c * i + j;
+    for (size_t j = leaf->topLeftCorner.fst; j < c; j++) {
+
+      const size_t pos = game->c * i + j;
 
       switch (board[pos]) {
       case FOX:
@@ -244,26 +246,23 @@ static inline void calculateFoxState(Vector head[],
 
 // UPDATE RABBIT POSITIONS
 // ----------------------------------------------------------------------------
-static inline void calculateRabbitState(Vector head[],
+static inline void calculateRabbitState(BST *restrict const leaf,
                                         struct gameInfo *restrict const game,
                                         const size_t gen) {
 
   const char *restrict const board = game->boardM;
-  const size_t r = game->r, c = game->c;
+  const size_t r = leaf->botRightCorner.snd, c = leaf->botRightCorner.fst;
   char *restrict const swap = game->swapM;
   short *restrict const procSwap = game->procSwapM;
   short *restrict const proc = game->procArrM;
   short *restrict const hungerSwap = game->hungerSwapM;
   short *restrict const hunger = game->hungerArrM;
+  Vector *restrict const vec = leaf->vec;
 
-#pragma omp parallel for collapse(1) schedule(guided)                          \
-    shared(board, r, c, head, gen)
-  for (size_t i = 0; i < r; i++) {
-    const int id = omp_get_thread_num();
-    Vector *restrict const vec = &head[id];
+  for (size_t i = leaf->topLeftCorner.snd; i < r; i++) {
 #pragma GCC ivdep
-    for (size_t j = 0; j < c; j++) {
-      const size_t pos = c * i + j;
+    for (size_t j = leaf->topLeftCorner.fst; j < c; j++) {
+      const size_t pos = game->c * i + j;
       switch (board[pos]) {
       case RABBIT:
         handleMoveRabbit(vec, game, gen, i, j);
@@ -326,7 +325,7 @@ static inline int handleFox(const short hunger, const short proc,
   return 0;
 }
 
-static inline void updateFoxState(Vector node[],
+static inline void updateFoxState(BST *restrict const leaf,
                                   struct gameInfo *restrict game) {
   const char *restrict const board = game->boardM;
   const size_t c = game->c;
@@ -336,47 +335,45 @@ static inline void updateFoxState(Vector node[],
   const short genFoodFoxes = game->genFoodFoxes;
   int n = 0;
 
-  for (size_t id = 0; id < omp_get_max_threads(); id++) {
-    Vector *restrict const vec = &node[id];
-    for (size_t idx = 0; vec->size > idx; idx++) {
-      Entry head = vec->data[idx];
-      const size_t pos = c * head.i + head.j;
+  Vector *restrict const vec = leaf->vec;
+  for (size_t idx = 0; vec->size > idx; idx++) {
+    Entry head = vec->data[idx];
+    const size_t pos = game->c * head.i + head.j;
 
-      if (board[pos] == RABBIT)
-        head.hunger = 0;
-      else if (head.hunger >= genFoodFoxes) {
-        n--;
-        continue;
-      }
-
-      if (head.procreated != EMPTY) {
-        size_t childPos = pos;
-        switch (head.procreated) {
-        case NORTH:
-          childPos += c;
-          break;
-        case SOUTH:
-          childPos -= c;
-          break;
-        case EAST:
-          childPos--;
-          break;
-        case WEST:
-          childPos++;
-          break;
-        }
-        n++;
-        swap[childPos] = FOX;
-        procSwap[childPos] = INIT_PROC;
-        hungerSwap[childPos] = INIT_HUNGER;
-      }
-      n += handleFox(head.hunger, head.proc, pos, hungerSwap, procSwap, swap);
+    if (board[pos] == RABBIT)
+      head.hunger = 0;
+    else if (head.hunger >= genFoodFoxes) {
+      n--;
+      continue;
     }
-    node[id].size = 0;
+
+    if (head.procreated != EMPTY) {
+      size_t childPos = pos;
+      switch (head.procreated) {
+      case NORTH:
+        childPos += c;
+        break;
+      case SOUTH:
+        childPos -= c;
+        break;
+      case EAST:
+        childPos--;
+        break;
+      case WEST:
+        childPos++;
+        break;
+      }
+      n++;
+      swap[childPos] = FOX;
+      procSwap[childPos] = INIT_PROC;
+      hungerSwap[childPos] = INIT_HUNGER;
+    }
+    n += handleFox(head.hunger, head.proc, pos, hungerSwap, procSwap, swap);
   }
+  vec->size = 0;
   game->n += n;
 }
-static inline void updateRabbitState(Vector node[],
+static inline void updateRabbitState(BST *restrict const leaf,
                                      struct gameInfo *restrict game) {
 
   const char *restrict const board = game->boardM;
@@ -384,26 +381,102 @@ static inline void updateRabbitState(Vector node[],
   char *restrict const swap = game->swapM;
   short *restrict const procSwap = game->procSwapM;
   int n = 0;
-  for (size_t id = 0; id < omp_get_max_threads(); id++) {
-    Vector *restrict const vec = &node[id];
-    for (size_t idx = 0; idx < vec->size; idx++) {
-      const Entry head = vec->data[idx];
-      const size_t pos = c * head.i + head.j;
 
-      if (head.procreated != EMPTY)
-        n++;
+  Vector *restrict const vec = leaf->vec;
 
-      n += handleRabbit(head.proc, pos, procSwap, swap);
-    }
-    node[id].size = 0;
+  for (size_t idx = 0; idx < vec->size; idx++) {
+    const Entry head = vec->data[idx];
+    const size_t pos = c * head.i + head.j;
+
+    if (head.procreated != EMPTY)
+      n++;
+
+    n += handleRabbit(head.proc, pos, procSwap, swap);
   }
-  game->n += n;
+  vec->size = 0;
 
-  simdMemcpyAndSet(game->boardM, swap, EMPTY, game->r * c);
-  simdMemcpyAndSet(game->procArrM, procSwap, INIT_PROC, game->r * c);
-  simdMemcpyAndSet(game->hungerArrM, game->hungerSwapM, INIT_HUNGER,
-                   game->r * c);
+  game->n += n;
 }
+
+static inline void
+updateRabbitStateEntry(BST *root, struct gameInfo *restrict const game) {
+
+  switch (root->tag) {
+  case Leaf:
+    updateRabbitState(root, game);
+    break;
+  case Root:
+
+#pragma omp task shared(game)
+  {
+    updateRabbitStateEntry(root->left, game);
+  }
+    updateRabbitStateEntry(root->right, game);
+
+#pragma omp taskwait
+    break;
+  }
+}
+static inline void updateFoxStateEntry(BST *root,
+                                       struct gameInfo *restrict const game) {
+
+  switch (root->tag) {
+  case Leaf:
+    updateFoxState(root, game);
+    break;
+  case Root:
+
+#pragma omp task shared(game)
+  {
+    updateFoxStateEntry(root->left, game);
+  }
+    updateFoxStateEntry(root->right, game);
+
+#pragma omp taskwait
+    break;
+  }
+}
+static inline void calculateFoxStateEntry(BST *root,
+                                          struct gameInfo *restrict const game,
+                                          const size_t gen) {
+
+  switch (root->tag) {
+  case Leaf:
+    calculateFoxState(root, game, gen);
+    break;
+  case Root:
+
+#pragma omp task shared(game)
+  {
+    calculateFoxStateEntry(root->left, game, gen);
+  }
+    calculateFoxStateEntry(root->right, game, gen);
+
+#pragma omp taskwait
+    break;
+  }
+}
+static inline void
+calculateRabbitStateEntry(BST *root, struct gameInfo *restrict const game,
+                          const size_t gen) {
+
+  switch (root->tag) {
+  case Leaf:
+    calculateRabbitState(root, game, gen);
+    break;
+  case Root:
+
+#pragma omp task shared(game)
+  {
+    calculateRabbitStateEntry(root->left, game, gen);
+  }
+    calculateRabbitStateEntry(root->right, game, gen);
+
+#pragma omp taskwait
+    break;
+  }
+}
+
 // SWITCH ACTIVE BOARDS AND CLEAR SWAPs
 // ----------------------------------------------------------------------------
 static inline void swapAndClearBoard(struct gameInfo *restrict game) {
@@ -605,27 +678,42 @@ int main(int argc, char *argv[]) {
   }
 
   BST *bst = init(game.c);
-  printBST(bst);
-  freeBST(bst);
-  return 0;
 #ifdef DEBUG
   printf("\nGen 0\n");
   printState(&game);
 #endif
-  const size_t threads = omp_get_max_threads();
   const double startTime = omp_get_wtime();
-  Vector vec[threads];
-
-#pragma omp parallel for
-  for (size_t idx = 0; idx < threads; idx++)
-    vec[idx] = createVector(game.n);
 
   for (size_t gen = 0; gen < game.nGen; gen++) {
-    calculateRabbitState(vec, &game, gen);
-    updateRabbitState(vec, &game);
 
-    calculateFoxState(vec, &game, gen);
-    updateFoxState(vec, &game);
+#pragma omp parallel
+    {
+#pragma omp single
+      calculateRabbitStateEntry(bst, &game, gen);
+    }
+
+#pragma omp parallel
+    {
+#pragma omp single
+      updateRabbitStateEntry(bst, &game);
+    }
+
+    simdMemcpyAndSet(game.boardM, game.swapM, EMPTY, game.r * game.c);
+    simdMemcpyAndSet(game.procArrM, game.procSwapM, INIT_PROC, game.r * game.c);
+    simdMemcpyAndSet(game.hungerArrM, game.hungerSwapM, INIT_HUNGER,
+                     game.r * game.c);
+
+#pragma omp parallel
+    {
+#pragma omp single
+      calculateFoxStateEntry(bst, &game, gen);
+    }
+
+#pragma omp parallel
+    {
+#pragma omp single
+      updateFoxStateEntry(bst, &game);
+    }
 
     // prepare for next generation
     swapAndClearBoard(&game);
@@ -635,10 +723,7 @@ int main(int argc, char *argv[]) {
 #endif
   }
   const double endTime = omp_get_wtime();
-
-#pragma omp parallel for
-  for (size_t idx = 0; idx < threads; idx++)
-    freeVector(&vec[idx]);
+  freeBST(bst);
 
 #ifdef PRINT
   // PRINT FINAL STATE

@@ -146,14 +146,12 @@ size_t max(size_t x, size_t y);
 
 size_t calculateEntropy(PartitionInfo info);
 
-Maybe selectCutNaive(SizeTPair topLeft, SizeTPair botRight,
-		     CutAxis axis);
+Maybe selectCutNaive(SizeTPair topLeft, SizeTPair botRight, CutAxis axis);
 
-SizeTPairPair selectCutBalancedEntropy(SizeTPair topLeft, SizeTPair botRight,
-                                       CutAxis axis, PartitionInfo info);
+Maybe selectCutBalancedEntropy(SizeTPair topLeft, SizeTPair botRight,
+                               CutAxis axis, PartitionInfo info);
 
-SizeTPairPair selectCutRandom(SizeTPair topLeft, SizeTPair botRight,
-                              CutAxis axis);
+Maybe selectCutRandom(SizeTPair topLeft, SizeTPair botRight, CutAxis axis);
 
 void searchBorderBST(BST *root, SizeTPair fstCoord, SizeTPair sndCoord,
                      size_t isVerti);

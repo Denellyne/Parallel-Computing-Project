@@ -22,14 +22,14 @@ SizeTPairPair newSizeTPairPair(SizeTPair first, SizeTPair second) {
 // The following two functions, fstSizeTPair and sndSizeTPair,
 // each extract the first and second element of the given
 // pair, respectively (Elimination forms).
-size_t fstSizeTPair(SizeTPair pair) { return pair.fst; }
+inline size_t fstSizeTPair(const SizeTPair pair) { return pair.fst; }
 
-size_t sndSizeTPair(SizeTPair pair) { return pair.snd; }
+inline size_t sndSizeTPair(const SizeTPair pair) { return pair.snd; }
 
 // The same but for SizeTPairPair.
-SizeTPair fstSizeTPairPair(SizeTPairPair pair) { return pair.fst; }
+inline SizeTPair fstSizeTPairPair(const SizeTPairPair pair) { return pair.fst; }
 
-SizeTPair sndSizeTPairPair(SizeTPairPair pair) { return pair.snd; }
+inline SizeTPair sndSizeTPairPair(const SizeTPairPair pair) { return pair.snd; }
 
 // -------------------------------------------------------------------------------
 // //
@@ -131,24 +131,22 @@ BST *newLeafVec(SizeTPair leftPair, SizeTPair rightPair, CutAxis axis,
 
 BST *initPrivate(BST *root) {
 
-  SizeTPairPair p = selectCutNaive(root->topLeftCorner, root->botRightCorner,
-                                   root->creationAxis);
-  splitBST(root, p.fst, p.snd);
+  const Maybe cutOpt = selectCutNaive(root->topLeftCorner, root->botRightCorner,
+                                      root->creationAxis);
+  if (!cutOpt.hasValue)
+    return root;
+
+  splitBST(root, cutOpt.value.fst, cutOpt.value.snd);
 
 #pragma omp task
   {
-#pragma omp task untied
-    {
-      initPrivate(root->left);
-    }
+    initPrivate(root->left);
+  }
 
-#pragma omp task untied
-    {
-      initPrivate(root->right);
-    }
+  initPrivate(root->right);
 
 #pragma omp taskwait
-  }
+
   return root;
 }
 
@@ -158,10 +156,15 @@ BST *init(const size_t maxSize) {
   root->vec = createVectorPtr(4);
 
   root->topLeftCorner = (SizeTPair){.fst = 0, .snd = 0};
-  root->botRightCorner = (SizeTPair){.fst = maxSize - 1, .snd = maxSize - 1};
+  root->botRightCorner = (SizeTPair){.fst = maxSize, .snd = maxSize};
 
   root->creationAxis = CutVerti;
-  return initPrivate(root);
+#pragma omp parallel
+  {
+#pragma omp single
+    root = initPrivate(root);
+  }
+  return root;
 }
 
 // -------------------------------------------------------------------------------
@@ -453,37 +456,41 @@ size_t calculateEntropy(PartitionInfo info) {
 // -------------------------------------------------------------------------------
 // //
 
-Maybe selectCutNaive(SizeTPair topLeft, SizeTPair botRight,
-                             CutAxis axis) {
+Maybe selectCutNaive(SizeTPair topLeft, SizeTPair botRight, CutAxis axis) {
   // Just cut it evenly, a simple division by 2 across both axes.
 
+  const size_t lowerLimit = 5;
   size_t mid;
-  SizeTPairPair cut;
-  size_t hasCut;
-  size_t lowerLimit = 5;
-  Maybe result;
+  short hasCut;
+  Maybe result = (Maybe){.hasValue = 0};
 
   switch (axis) {
   case CutHori:
-    hasCut = (sndSizeTPair(topLeft) - sndSizeTPair(botRight)) / 2 > lowerLimit;
+    hasCut =
+        (int)(sndSizeTPair(topLeft) - sndSizeTPair(botRight)) / 2 > lowerLimit;
 
     if (hasCut) {
       mid = (sndSizeTPair(topLeft) + sndSizeTPair(botRight)) / 2;
 
-      cut = newSizeTPairPair(newSizeTPair(fstSizeTPair(topLeft), mid),
-			     newSizeTPair(fstSizeTPair(botRight), mid));
+      result.value =
+          newSizeTPairPair(newSizeTPair(fstSizeTPair(topLeft), mid),
+                           newSizeTPair(fstSizeTPair(botRight), mid));
+      result.hasValue = 1;
     }
 
     break;
 
   case CutVerti:
-    hasCut = (fstSizeTPair(topLeft) - fstSizeTPair(botRight)) / 2 > lowerLimit;
+    hasCut =
+        (int)(fstSizeTPair(topLeft) - fstSizeTPair(botRight)) / 2 > lowerLimit;
 
     if (hasCut) {
+
       mid = (fstSizeTPair(topLeft) + fstSizeTPair(botRight)) / 2;
-      
-      cut = newSizeTPairPair(newSizeTPair(mid, sndSizeTPair(topLeft)),
-			     newSizeTPair(mid, sndSizeTPair(botRight)));
+      result.value =
+          newSizeTPairPair(newSizeTPair(mid, sndSizeTPair(topLeft)),
+                           newSizeTPair(mid, sndSizeTPair(botRight)));
+      result.hasValue = 1;
     }
 
     break;
@@ -496,18 +503,11 @@ Maybe selectCutNaive(SizeTPair topLeft, SizeTPair botRight,
     break;
   }
 
-  if (hasCut) {
-    result.hasValue = 1;
-    result.value = cut;
-  } else {
-    result.hasValue = 0;
-  }
-
   return result;
 }
 
-SizeTPairPair selectCutBalancedEntropy(SizeTPair topLeft, SizeTPair botRight,
-                                       CutAxis axis, PartitionInfo info) {
+Maybe selectCutBalancedEntropy(SizeTPair topLeft, SizeTPair botRight,
+                               CutAxis axis, PartitionInfo info) {
   // drag a ruler, from one side to the other,
   // until the ratio of entropy between the sides
   // shifts in proportion (from >0.5 to <=0.5, or vice-versa).
@@ -523,7 +523,7 @@ SizeTPairPair selectCutBalancedEntropy(SizeTPair topLeft, SizeTPair botRight,
   // the entities.
 
   size_t start, end, bestCut, bestDifference = SIZE_MAX;
-  SizeTPairPair result;
+  Maybe result = (Maybe){.hasValue = 0};
 
   switch (axis) {
   case CutHori:
@@ -552,8 +552,9 @@ SizeTPairPair selectCutBalancedEntropy(SizeTPair topLeft, SizeTPair botRight,
     size_t entropyLeft = calculateEntropy(info);
     size_t entropyRight = calculateEntropy(info);
 
-    size_t difference = entropyLeft > entropyRight ? entropyLeft - entropyRight
-                                                   : entropyRight - entropyLeft;
+    size_t difference = entropyLeft > entropyRight
+                            ? (int)entropyLeft - (int)entropyRight
+                            : (int)entropyRight - (int)entropyLeft;
 
     if (difference < bestDifference) {
       bestDifference = difference;
@@ -563,14 +564,18 @@ SizeTPairPair selectCutBalancedEntropy(SizeTPair topLeft, SizeTPair botRight,
 
   switch (axis) {
   case CutHori:
-    result = newSizeTPairPair(newSizeTPair(fstSizeTPair(topLeft), bestCut),
-                              newSizeTPair(fstSizeTPair(botRight), bestCut));
+    result.value =
+        newSizeTPairPair(newSizeTPair(fstSizeTPair(topLeft), bestCut),
+                         newSizeTPair(fstSizeTPair(botRight), bestCut));
+    result.hasValue = 1;
 
     break;
 
   case CutVerti:
-    result = newSizeTPairPair(newSizeTPair(bestCut, sndSizeTPair(topLeft)),
-                              newSizeTPair(bestCut, sndSizeTPair(botRight)));
+    result.value =
+        newSizeTPairPair(newSizeTPair(bestCut, sndSizeTPair(topLeft)),
+                         newSizeTPair(bestCut, sndSizeTPair(botRight)));
+    result.hasValue = 1;
 
     break;
 
@@ -585,32 +590,35 @@ SizeTPairPair selectCutBalancedEntropy(SizeTPair topLeft, SizeTPair botRight,
   return result;
 }
 
-SizeTPairPair selectCutRandom(SizeTPair topLeft, SizeTPair botRight,
-                              CutAxis axis) {
+Maybe selectCutRandom(SizeTPair topLeft, SizeTPair botRight, CutAxis axis) {
   // Just cut it evenly, a simple division by 2 across both axes.
 
   size_t cutCoord;
-  SizeTPairPair cut;
+  Maybe result = (Maybe){.hasValue = 0};
   srand(time(NULL));
 
   switch (axis) {
   case CutHori:
     cutCoord =
         (sndSizeTPair(topLeft) +
-         (rand() % (sndSizeTPair(botRight) - sndSizeTPair(topLeft) + 1)));
+         (rand() % (int)(sndSizeTPair(botRight) - sndSizeTPair(topLeft) + 1)));
 
-    cut = newSizeTPairPair(newSizeTPair(fstSizeTPair(topLeft), cutCoord),
-                           newSizeTPair(fstSizeTPair(botRight), cutCoord));
+    result.value =
+        newSizeTPairPair(newSizeTPair(fstSizeTPair(topLeft), cutCoord),
+                         newSizeTPair(fstSizeTPair(botRight), cutCoord));
+    result.hasValue = 1;
 
     break;
 
   case CutVerti:
     cutCoord =
         (fstSizeTPair(topLeft) +
-         (rand() % (fstSizeTPair(botRight) - fstSizeTPair(topLeft) + 1)));
+         (rand() % (int)(fstSizeTPair(botRight) - fstSizeTPair(topLeft) + 1)));
 
-    cut = newSizeTPairPair(newSizeTPair(cutCoord, sndSizeTPair(topLeft)),
-                           newSizeTPair(cutCoord, sndSizeTPair(botRight)));
+    result.value =
+        newSizeTPairPair(newSizeTPair(cutCoord, sndSizeTPair(topLeft)),
+                         newSizeTPair(cutCoord, sndSizeTPair(botRight)));
+    result.hasValue = 1;
 
     break;
 
@@ -622,7 +630,7 @@ SizeTPairPair selectCutRandom(SizeTPair topLeft, SizeTPair botRight,
     break;
   }
 
-  return cut;
+  return result;
 }
 
 // -------------------------------------------------------------------------------
