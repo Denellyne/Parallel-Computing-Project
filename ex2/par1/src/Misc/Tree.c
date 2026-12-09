@@ -610,7 +610,7 @@ Maybe selectCutRandom(SizeTPair topLeft, SizeTPair botRight, CutAxis axis) {
   
   switch (axis) {
   case CutHori:
-    randomNumber = (rand() % (sndSizeTPair(botRight) - sndSizeTPair(topLeft) + 1 - lowerLimit)) + lowerLimit;
+    randomNumber = (rand() % (sndSizeTPair(botRight) - sndSizeTPair(topLeft) + 1 - (2 * lowerLimit))) + lowerLimit;
 
     hasCut = (sndSizeTPair(botRight) - sndSizeTPair(topLeft)) / 2 >= lowerLimit && randomNumber >= lowerLimit + sndSizeTPair(botRight) && sndSizeTPair(topLeft) >= lowerLimit + randomNumber;
 
@@ -628,7 +628,7 @@ Maybe selectCutRandom(SizeTPair topLeft, SizeTPair botRight, CutAxis axis) {
     break;
 
   case CutVerti:
-    randomNumber = (rand() % (fstSizeTPair(botRight) - fstSizeTPair(topLeft) + 1 - lowerLimit)) + lowerLimit;
+    randomNumber = (rand() % (fstSizeTPair(botRight) - fstSizeTPair(topLeft) + 1 - (2 * lowerLimit))) + lowerLimit;
 
     hasCut = (sndSizeTPair(botRight) - sndSizeTPair(topLeft)) / 2 >= lowerLimit && randomNumber >= 5 + fstSizeTPair(botRight) && fstSizeTPair(topLeft) >= 5 + randomNumber;
 
