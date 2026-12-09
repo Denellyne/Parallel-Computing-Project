@@ -4,6 +4,7 @@
 #include "Vector.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <stdint.h>
 
 // -------------------------------------------------------------------------------
 // //
@@ -63,6 +64,13 @@ typedef struct SizeTPairPair {
 
 typedef enum { CutHori, CutVerti } CutAxis;
 
+typedef struct {
+  size_t nBunnies       ;
+  size_t nFoxes         ;
+  size_t totalSpace     ;
+  size_t stepIterations ;
+} PartitionInfo ;
+
 // For Binary Search Trees.
 // The left and right members refer
 // to child nodes.
@@ -86,8 +94,8 @@ typedef struct BST {
 
     Vector *vec;
   } data;
-  unsigned short foxes;
-  unsigned short rabbits;
+
+  PartitionInfo info;
 
   CutAxis creationAxis : 1;
   TypeTree tag : 1;
@@ -472,12 +480,15 @@ size_t max(size_t x, size_t y) { return x >= y ? x : y; }
 /* overhead on a (possibly) frequent calculation.	    */
 /************************************************************/
 
-// min( ( max( nBunnies - nFoxes , 0 ) << stepIterations ) + nFoxes , totalSpace
-// )
-size_t calculateEntropy(size_t nBunnies, size_t nFoxes, size_t totalSpace,
-                        size_t stepIterations) {
-  return min((max(nBunnies - nFoxes, 0) << stepIterations) + nFoxes,
-             totalSpace);
+// min( ( max( nBunnies - nFoxes , 0 ) << stepIterations ) + nFoxes , totalSpace )
+size_t calculateEntropy ( PartitionData data ) {
+  return min ( ( max ( data . nBunnies - data . nFoxes
+		     , 0
+		     )
+	         << data . stepIterations
+	       ) + data . nFoxes
+	     , data . totalSpace
+	     ) ;
 }
 
 // -------------------------------------------------------------------------------
@@ -544,26 +555,94 @@ SizeTPairPair selectCutNaive(SizeTPair topLeft, SizeTPair botRight,
   return cut;
 }
 
-// SizeTPairPair selectCutBalancedEntropy(SizeTPair topLeft, SizeTPair botRight,
-//                                        CutAxis axis) {
-//   // drag a ruler, from one side to the other,
-//   // until the ratio of entropy between the sides
-//   // shifts in proportion (from >0.5 to <=0.5, or vice-versa).
-//
-//   // this is O(n)*C, where C is the cost of determining the entropy.
-//   // the calculation for the entropy should be rather low, so no big
-//   // worries.
-//
-//   // it is O(n) since "dragging the ruler" means iterating through
-//   // the entities from one side to the other, and recalculating
-//   // the new entropy value for each side as it goes.
-//   // hopefully, it is not expensive to be able to iterate through
-//   // the entities.
-//   return newSizeTPairPair(, );
-// }
+SizeTPairPair selectCutBalancedEntropy ( SizeTPair topLeft , SizeTPair botRight , CutAxis axis , PartitionData data ) {
+  // drag a ruler, from one side to the other,
+  // until the ratio of entropy between the sides
+  // shifts in proportion (from >0.5 to <=0.5, or vice-versa).
 
-SizeTPairPair selectCutRandomized(SizeTPair topLeft, SizeTPair botRight,
-                                  CutAxis axis) {
+  // this is O(n)*C, where C is the cost of determining the entropy.
+  // the calculation for the entropy should be rather low, so no big
+  // worries.
+  
+  // it is O(n) since "dragging the ruler" means iterating through
+  // the entities from one side to the other, and recalculating
+  // the new entropy value for each side as it goes.
+  // hopefully, it is not expensive to be able to iterate through
+  // the entities.
+  
+  size_t start , end , bestCut , bestDifference = SIZE_MAX ;
+  SizeTPairPair result ;
+
+  switch ( axis ) {
+    case CutHori :
+      start = sndSizeTPair( topLeft  ) ;
+      end   = sndSizeTPair( botRight ) ;
+
+      break ;
+
+    case CutVerti :
+      start = fstSizeTPair( topLeft  ) ;
+      end   = fstSizeTPair( botRight ) ;
+
+      break ;
+
+    default :
+      printf( "\n\nERROR at selectCutRandom: invalid axis.\n\n" ) ;
+
+      abort() ;
+
+      break ;
+  }
+
+  bestCut = start ;
+
+  for ( size_t pos = start ; pos <= end ; pos++ ) {
+    size_t entropyLeft  = calculateEntropy( data ) ;
+    size_t entropyRight = calculateEntropy( data ) ;
+
+    size_t difference =
+      entropyLeft > entropyRight
+        ? entropyLeft  - entropyRight
+        : entropyRight - entropyLeft
+      ;
+
+    if ( difference < bestDifference ) {
+      bestDifference = difference ;
+      bestCut = pos ;
+    }
+  }
+
+  switch ( axis ) {
+    case CutHori :
+      result =
+        newSizeTPairPair
+          ( newSizeTPair( fstSizeTPair( topLeft  ) , bestCut )
+          , newSizeTPair( fstSizeTPair( botRight ) , bestCut )
+          ) ;
+
+        break ;
+
+    case CutVerti :
+      result =
+        newSizeTPairPair
+        ( newSizeTPair( bestCut , sndSizeTPair( topLeft  ) )
+        , newSizeTPair( bestCut , sndSizeTPair( botRight ) )
+        ) ;
+
+      break ;
+
+    default :
+      printf( "\n\nERROR at selectCutBalancedEntropy: invalid axis.\n\n" ) ;
+
+      abort() ;
+
+      break ;
+  }
+
+  return result ;
+}
+
+SizeTPairPair selectCutRandom ( SizeTPair topLeft , SizeTPair botRight , CutAxis axis ) {
   // Just cut it evenly, a simple division by 2 across both axes.
 
   size_t cutCoord;
