@@ -87,8 +87,8 @@ void printSizeTPairPair(SizeTPairPair pair) {
 BST *newBST(SizeTPair leftPair, SizeTPair rightPair, CutAxis axis) {
   BST *root = (BST *)(malloc(sizeof(BST)));
   root->tag = Root;
-  root->data.tree.left = NULL;
-  root->data.tree.right = NULL;
+  root->left = NULL;
+  root->right = NULL;
 
   root->topLeftCorner = leftPair;
   root->botRightCorner = rightPair;
@@ -102,7 +102,7 @@ BST *newLeaf(SizeTPair leftPair, SizeTPair rightPair, CutAxis axis) {
   BST *root = (BST *)(malloc(sizeof(BST)));
 
   root->tag = Leaf;
-  root->data.vec = createVectorPtr(4);
+  root->vec = createVectorPtr(4);
 
   root->topLeftCorner = leftPair;
   root->botRightCorner = rightPair;
@@ -117,7 +117,7 @@ BST *newLeafVec(SizeTPair leftPair, SizeTPair rightPair, CutAxis axis,
   BST *root = (BST *)(malloc(sizeof(BST)));
 
   root->tag = Leaf;
-  root->data.vec = vec;
+  root->vec = vec;
 
   root->topLeftCorner = leftPair;
   root->botRightCorner = rightPair;
@@ -130,15 +130,15 @@ BST *newLeafVec(SizeTPair leftPair, SizeTPair rightPair, CutAxis axis,
 BST *init(SizeTPair leftPair, SizeTPair rightPair) {
   BST *root = (BST *)(malloc(sizeof(BST)));
   root->tag = Leaf;
-  root->data.vec = createVectorPtr(4);
+  root->vec = createVectorPtr(4);
 
   root->topLeftCorner = leftPair;
   root->botRightCorner = rightPair;
 
   root->creationAxis = CutHori;
-  // SizeTPairPair p = selectCutNaive(root->topLeftCorner, root->botRightCorner,
-  //                root->creationAxis);
-  // splitBST(root,p.fst,p.snd);
+  SizeTPairPair p = selectCutNaive(root->topLeftCorner, root->botRightCorner,
+                                   root->creationAxis);
+  splitBST(root, p.fst, p.snd);
 
   return root;
 }
@@ -150,11 +150,11 @@ void freeBST(BST *root) {
   if (root != NULL) {
     switch (root->tag) {
     case Leaf:
-      freeVectorPtr(root->data.vec);
+      freeVectorPtr(root->vec);
       break;
     case Root:
-      freeBST(root->data.tree.left);
-      freeBST(root->data.tree.right);
+      freeBST(root->left);
+      freeBST(root->right);
       break;
     }
 
@@ -175,25 +175,25 @@ void freeBST(BST *root) {
 // Not sure if they are going to be useful.
 
 // void insertLeftBST(BST *root, BST *newLeft) {
-//   freeBST(root->data.tree.left);
+//   freeBST(root->left);
 //
-//   root->data.tree.left = newLeft;
+//   root->left = newLeft;
 // }
 //
 // void insertRightBST(BST *root, BST *newRight) {
-//   freeBST(root->data.tree.right);
+//   freeBST(root->right);
 //
-//   root->data.tree.right = newRight;
+//   root->right = newRight;
 // }
 
 // Inserts into both the left and right child nodes of a
 // given tree.
 // void insertLeftRightBST(BST *root, BST *newLeft, BST *newRight) {
-//   freeBST(root->data.tree.left);
-//   freeBST(root->data.tree.right);
+//   freeBST(root->left);
+//   freeBST(root->right);
 //
-//   root->data.tree.left = newLeft;
-//   root->data.tree.right = newRight;
+//   root->left = newLeft;
+//   root->right = newRight;
 // }
 
 // -------------------------------------------------------------------------------
@@ -210,17 +210,16 @@ void freeBST(BST *root) {
 // development, I'd advise against its removal. It can save time.
 // The point here is that certain behaviours are meaningless.
 void mergeBST(BST *root) {
-  if (root->tag != Root || root->data.tree.left == NULL ||
-      root->data.tree.right == NULL) {
+  if (root->tag != Root || root->left == NULL || root->right == NULL) {
     printf("\n\nERROR: Attempted to merge a BST with null children!\n\n");
     abort();
   }
 
-  BST *lhs = root->data.tree.left;
-  BST *rhs = root->data.tree.right;
+  BST *lhs = root->left;
+  BST *rhs = root->right;
   root->tag = Leaf;
-  root->data.vec = lhs->data.vec;
-  lhs->data.vec = NULL;
+  root->vec = lhs->vec;
+  lhs->vec = NULL;
 
   freeBST(lhs);
   freeBST(rhs);
@@ -283,17 +282,16 @@ void mergeBST(BST *root) {
 // If need be, it can be removed.
 void splitBST(BST *root, SizeTPair fstCoord, SizeTPair sndCoord) {
 
-  if (root->tag != Leaf || root->data.vec == NULL) {
+  if (root->tag != Leaf || root->vec == NULL) {
     printf("\n\nERROR: Attempted to split a BST with non null children!\n\n");
     abort();
   }
-  Vector *vec = root->data.vec;
+  Vector *vec = root->vec;
   root->tag = Root;
 
-  root->data.tree.left =
+  root->left =
       newLeafVec(root->topLeftCorner, fstCoord, !root->creationAxis, vec);
-  root->data.tree.right =
-      newLeaf(sndCoord, root->botRightCorner, !root->creationAxis);
+  root->right = newLeaf(sndCoord, root->botRightCorner, !root->creationAxis);
 }
 
 // -------------------------------------------------------------------------------
@@ -317,11 +315,11 @@ void printBST(BST *root) {
       printf(" LEAF ");
       break;
     case Root:
-      printBST(root->data.tree.left);
+      printBST(root->left);
 
       printf(" ");
 
-      printBST(root->data.tree.right);
+      printBST(root->right);
       break;
     }
 
@@ -408,7 +406,7 @@ size_t calculateEntropy(PartitionInfo info) {
 /* // valid entities for the partition. At the cost of memory, */
 /* // we might spend less time. The memory cost for this can be */
 /* // big though, since this would require recursive calls. */
-/* SizeTPair collectData ( BST* root ) { */
+/* SizeTPair collect( BST* root ) { */
 /*   // recursively going down the tree */
 /*   // it seems likely that each node should hold */
 /*   // information */
@@ -613,7 +611,7 @@ void searchBorderBST(BST *root, SizeTPair fstCoord, SizeTPair sndCoord,
                    sndCoord.snd >= (root->botRightCorner).snd)) ||
       (!(isVerti) && (fstCoord.fst <= (root->topLeftCorner).fst ||
                       sndCoord.fst >= (root->botRightCorner).fst))) {
-    if (root->data.tree.left == NULL && root->data.tree.right == NULL) {
+    if (root->left == NULL && root->right == NULL) {
       // do critical, end-partition, stuff */
       // for instance, call the game single-step evaluation function */
       // decide whether or not this BST node should be split */
@@ -647,12 +645,12 @@ void searchBorderBST(BST *root, SizeTPair fstCoord, SizeTPair sndCoord,
       {
 #pragma omp task untied
         {
-          searchBorderBST(root->data.tree.left, fstCoord, sndCoord, isVerti);
+          searchBorderBST(root->left, fstCoord, sndCoord, isVerti);
         }
 
 #pragma omp task untied
         {
-          searchBorderBST(root->data.tree.right, fstCoord, sndCoord, isVerti);
+          searchBorderBST(root->right, fstCoord, sndCoord, isVerti);
         }
 
 #pragma omp taskwait
@@ -667,7 +665,7 @@ void searchBorderBST(BST *root, SizeTPair fstCoord, SizeTPair sndCoord,
 // //
 
 // TODO
-// Data-collection (for entropy) -- This means having a way to get the number of
+// collection (for entropy) -- This means having a way to get the number of
 // bunnies and foxes within a space, as well as the total space.
 // This is somewhat difficult to achieve without big expenses.
 // How can we do this incrementally?

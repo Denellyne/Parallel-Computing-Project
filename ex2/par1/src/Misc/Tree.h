@@ -86,14 +86,14 @@ typedef enum _TypeTree { Leaf, Root } TypeTree;
 typedef struct BST {
   SizeTPair topLeftCorner;
   SizeTPair botRightCorner;
-  union Type {
-    struct Tree {
+  union {
+    struct {
       struct BST *left;
       struct BST *right;
-    } tree;
+    };
 
     Vector *vec;
-  } data;
+  };
 
   PartitionInfo info;
 
