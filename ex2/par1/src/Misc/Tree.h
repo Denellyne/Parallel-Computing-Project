@@ -383,7 +383,7 @@ void mergeBST(BST *root) {
 // As usual, all pairs must be passed as non-pointers.
 // Recall that this is merely a safety measure.
 // If need be, it can be removed.
-void splitBST(BST *root, SizeTPair fstCoord, SizeTPair sndCoord, CutAxis axis) {
+void splitBST(BST *root, SizeTPair fstCoord, SizeTPair sndCoord) {
 
   if (root->tag != Leaf || root->data.vec == NULL) {
     printf("\n\nERROR: Attempted to split a BST with non null children!\n\n");
@@ -392,8 +392,8 @@ void splitBST(BST *root, SizeTPair fstCoord, SizeTPair sndCoord, CutAxis axis) {
   Vector *vec = root->data.vec;
   root->tag = Root;
 
-  root->data.tree.left = newLeafVec(root->topLeftCorner, fstCoord, axis, vec);
-  root->data.tree.right = newLeaf(sndCoord, root->botRightCorner, axis);
+  root->data.tree.left = newLeafVec(root->topLeftCorner, fstCoord, !root->creationAxis, vec);
+  root->data.tree.right = newLeaf(sndCoord, root->botRightCorner, !root->creationAxis);
 }
 
 // -------------------------------------------------------------------------------
