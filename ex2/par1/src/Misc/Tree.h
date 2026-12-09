@@ -129,7 +129,7 @@ BST *newLeaf(SizeTPair leftPair, SizeTPair rightPair, CutAxis axis);
 BST *newLeafVec(SizeTPair leftPair, SizeTPair rightPair, CutAxis axis,
                 Vector *vec);
 
-BST *init(const size_t maxSize);
+BST *init(const size_t maxSize, const char *restrict const board);
 
 void freeBST(BST *root);
 
@@ -148,10 +148,11 @@ size_t calculateEntropy(PartitionInfo info);
 Maybe selectCutNaive(SizeTPair topLeft, SizeTPair botRight, CutAxis axis);
 
 Maybe selectCutBalancedEntropy(SizeTPair topLeft, SizeTPair botRight,
-			       CutAxis axis, PartitionInfo info);
+                               CutAxis axis, PartitionInfo info);
 
-Maybe selectCutRandom(SizeTPair topLeft, SizeTPair botRight,
-		      CutAxis axis);
+void updateBST(BST *root, const char *restrict const board, const size_t cols);
+
+Maybe selectCutRandom(SizeTPair topLeft, SizeTPair botRight, CutAxis axis);
 
 void searchBorderBST(BST *root, SizeTPair fstCoord, SizeTPair sndCoord,
                      size_t isVerti);
