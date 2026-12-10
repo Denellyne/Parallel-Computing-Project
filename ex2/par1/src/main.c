@@ -336,10 +336,10 @@ static inline bool safePlay(const BST *restrict const leaf,
   // is strictly within the partition represented by leaf.
   // That is, it returns false if (i, j) is at the border or
   // outside of it.
-  return entity->i >= fstSizeTPair(leaf->topLeftCorner) &&
-         entity->i <= fstSizeTPair(leaf->botRightCorner) &&
-         entity->j >= sndSizeTPair(leaf->topLeftCorner) &&
-         entity->j <= sndSizeTPair(leaf->botRightCorner);
+  return entity->i >= leaf->topLeftCorner.snd &&
+         entity->i <= leaf->botRightCorner.snd &&
+         entity->j >= leaf->topLeftCorner.fst &&
+         entity->j <= leaf->botRightCorner.fst;
 }
 
 static inline Vector *updateFoxStateVec(BST *restrict const leaf,
@@ -530,13 +530,14 @@ updateRabbitStateEntry(BST *restrict const root,
   } break;
   case Root:
 
-#pragma omp task shared(game, movesLhs)
+#pragma omp taskgroup
   {
+#pragma omp task shared(game, movesLhs)
     movesLhs = updateRabbitStateEntry(root->left, game);
-  }
-    movesRhs = updateRabbitStateEntry(root->right, game);
 
-#pragma omp taskwait
+    movesRhs = updateRabbitStateEntry(root->right, game);
+  }
+
     movesLhs = mergeVectors(movesLhs, movesRhs);
     if (movesLhs) {
       movesRhs = updateRabbitStateVec(root, game, movesLhs);
@@ -562,13 +563,13 @@ updateFoxStateEntry(BST *restrict const root,
     break;
   case Root:
 
-#pragma omp task shared(game, movesLhs)
+#pragma omp taskgroup
   {
+#pragma omp task shared(game, movesLhs)
     movesLhs = updateFoxStateEntry(root->left, game);
-  }
-    movesRhs = updateFoxStateEntry(root->right, game);
 
-#pragma omp taskwait
+    movesRhs = updateFoxStateEntry(root->right, game);
+  }
 
     movesLhs = mergeVectors(movesLhs, movesRhs);
     if (movesLhs) {
@@ -592,13 +593,16 @@ static inline void calculateFoxStateEntry(BST *restrict const root,
     break;
   case Root:
 
-#pragma omp task shared(game)
+#pragma omp taskgroup
   {
+#pragma omp task shared(game)
     calculateFoxStateEntry(root->left, game, gen);
-  }
-    calculateFoxStateEntry(root->right, game, gen);
 
-    break;
+    calculateFoxStateEntry(root->right, game, gen);
+  }
+#pragma omp taskwait
+
+  break;
   }
 }
 static inline void
@@ -612,13 +616,16 @@ calculateRabbitStateEntry(BST *restrict const root,
     break;
   case Root:
 
-#pragma omp task shared(game)
+#pragma omp taskgroup
   {
+#pragma omp task shared(game)
     calculateRabbitStateEntry(root->left, game, gen);
-  }
-    calculateRabbitStateEntry(root->right, game, gen);
 
-    break;
+    calculateRabbitStateEntry(root->right, game, gen);
+  }
+#pragma omp taskwait
+
+  break;
   }
 }
 
@@ -826,6 +833,8 @@ int main(int argc, char *argv[]) {
   }
 
   BST *bst = init(game.c, game.boardM);
+  // printBST(bst);
+  // return 0;
   // printf("\n\n\n");
 #ifdef DEBUG
   printf("\nGen 0\n");
@@ -839,7 +848,6 @@ int main(int argc, char *argv[]) {
     for (size_t gen = 0; gen < game.nGen; gen++) {
 
       calculateRabbitStateEntry(bst, &game, gen);
-#pragma omp taskwait
 
       Vector *vec = updateRabbitStateEntry(bst, &game);
       freeVectorPtr(vec);
@@ -851,7 +859,6 @@ int main(int argc, char *argv[]) {
                        game.r * game.c);
 
       calculateFoxStateEntry(bst, &game, gen);
-#pragma omp taskwait
 
       vec = updateFoxStateEntry(bst, &game);
       freeVectorPtr(vec);

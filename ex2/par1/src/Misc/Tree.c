@@ -22,14 +22,22 @@ SizeTPairPair newSizeTPairPair(SizeTPair first, SizeTPair second) {
 // The following two functions, fstSizeTPair and sndSizeTPair,
 // each extract the first and second element of the given
 // pair, respectively (Elimination forms).
-inline size_t fstSizeTPair(const SizeTPair pair) { return pair.fst; }
+inline size_t fstSizeTPair(const SizeTPair *const restrict pair) {
+  return pair->fst;
+}
 
-inline size_t sndSizeTPair(const SizeTPair pair) { return pair.snd; }
+inline size_t sndSizeTPair(const SizeTPair *const restrict pair) {
+  return pair->snd;
+}
 
 // The same but for SizeTPairPair.
-inline SizeTPair fstSizeTPairPair(const SizeTPairPair pair) { return pair.fst; }
+inline SizeTPair *fstSizeTPairPair(SizeTPairPair *restrict pair) {
+  return &(pair->fst);
+}
 
-inline SizeTPair sndSizeTPairPair(const SizeTPairPair pair) { return pair.snd; }
+inline SizeTPair *sndSizeTPairPair(SizeTPairPair *restrict pair) {
+  return &(pair->snd);
+}
 
 // -------------------------------------------------------------------------------
 // //
@@ -37,18 +45,18 @@ inline SizeTPair sndSizeTPairPair(const SizeTPairPair pair) { return pair.snd; }
 // The following function, printSizeTPair, prints a given SizeTPair,
 // that is, it shows each of its entries as a pair ( fst , snd ).
 void printSizeTPair(SizeTPair pair) {
-  printf("( %zu , %zu )", fstSizeTPair(pair), sndSizeTPair(pair));
+  printf("( %zu , %zu )", fstSizeTPair(&pair), sndSizeTPair(&pair));
 }
 
 // The same but for SizeTPairPair.
 void printSizeTPairPair(SizeTPairPair pair) {
   printf("(");
 
-  printSizeTPair(fstSizeTPairPair(pair));
+  printSizeTPair(*fstSizeTPairPair(&pair));
 
   printf(" , ");
 
-  printSizeTPair(sndSizeTPairPair(pair));
+  printSizeTPair(*sndSizeTPairPair(&pair));
 
   printf(")");
 }
@@ -142,22 +150,21 @@ BST *initPrivate(BST *root, const char *restrict const board,
     }
   }
 
-  const Maybe cutOpt =
-      selectCutBalancedEntropy(root->topLeftCorner, root->botRightCorner,
-                               root->creationAxis, root->info);
+  Maybe cutOpt =
+      selectCutBalancedEntropy(&root->topLeftCorner, &root->botRightCorner,
+                               root->creationAxis, &root->info);
   if (!cutOpt.hasValue)
     return root;
 
-  splitBST(root, cutOpt.value.fst, cutOpt.value.snd);
+  splitBST(root, &cutOpt.value.fst, &cutOpt.value.snd);
 
-#pragma omp task
+#pragma omp taskgroup
   {
+#pragma omp task shared(board, cols)
     initPrivate(root->left, board, cols);
+
+    initPrivate(root->right, board, cols);
   }
-
-  initPrivate(root->right, board, cols);
-
-#pragma omp taskwait
 
   return root;
 }
@@ -246,7 +253,6 @@ void freeBST(BST *root) {
 // development, I'd advise against its removal. It can save time.
 // The point here is that certain behaviours are meaningless.
 void mergeBST(BST *root) {
-  return;
 
   if (root->tag != Root || root->left == NULL || root->right == NULL) {
     printf("\n\nERROR: Attempted to merge a BST with null children!\n\n");
@@ -321,7 +327,8 @@ void mergeBST(BST *root) {
 // As usual, all pairs must be passed as non-pointers.
 // Recall that this is merely a safety measure.
 // If need be, it can be removed.
-void splitBST(BST *root, SizeTPair fstCoord, SizeTPair sndCoord) {
+void splitBST(BST *restrict const root, SizeTPair *restrict const fstCoord,
+              SizeTPair *restrict const sndCoord) {
 
   if (root->tag != Leaf || root->vec == NULL) {
     printf("\n\nERROR: Attempted to split a BST with non null children!\n\n");
@@ -331,23 +338,23 @@ void splitBST(BST *root, SizeTPair fstCoord, SizeTPair sndCoord) {
   root->tag = Root;
 
   root->left =
-      newLeafVec(root->topLeftCorner, sndCoord, !root->creationAxis, vec);
+      newLeafVec(root->topLeftCorner, *sndCoord, !root->creationAxis, vec);
 
   // DO NOT EVER USE LOWERLIMIT AS LESS THAN 2 PLEASE.
   // (at the cutSelection functions)
   switch (root->creationAxis) {
   case CutHori:
-    fstCoord.snd = sndSizeTPair(fstCoord) + 1;
+    fstCoord->snd = sndSizeTPair(fstCoord) + 1;
     break;
   case CutVerti:
-    fstCoord.snd = fstSizeTPair(fstCoord) + 1;
+    fstCoord->fst = fstSizeTPair(fstCoord) + 1;
     break;
   default:
     printf("\n\nERROR at splitBST: invalid axis.\n\n");
     abort();
     break;
   }
-  root->right = newLeaf(fstCoord, root->botRightCorner, !root->creationAxis);
+  root->right = newLeaf(*fstCoord, root->botRightCorner, !root->creationAxis);
 }
 
 // -------------------------------------------------------------------------------
@@ -453,69 +460,65 @@ size_t max(size_t x, size_t y) { return x >= y ? x : y; }
 // min( ( max( nBunnies - nFoxes , 0 ) << stepIterations ) + nFoxes ,
 // totalSpace
 // )
-size_t calculateEntropy(PartitionInfo info) {
-  return min(max(info.nBunnies - info.nFoxes, 0) + info.nFoxes,
-             info.totalSpace);
+size_t calculateEntropy(const PartitionInfo *restrict const info) {
+  return max(info->nBunnies - info->nFoxes, 0) + info->nFoxes;
 }
 
 void splitEntropy(BST *root, const char *restrict const board,
                   const size_t cols) {
 
-  const Maybe cutOpt =
-      selectCutBalancedEntropy(root->topLeftCorner, root->botRightCorner,
-                               root->creationAxis, root->info);
+  Maybe cutOpt =
+      selectCutBalancedEntropy(&root->topLeftCorner, &root->botRightCorner,
+                               root->creationAxis, &root->info);
   if (!cutOpt.hasValue)
     return;
 
-  splitBST(root, cutOpt.value.fst, cutOpt.value.snd);
+  splitBST(root, &cutOpt.value.fst, &cutOpt.value.snd);
 
-#pragma omp task
+#pragma omp taskgroup
   {
-    const size_t r = root->left->botRightCorner.snd,
-                 c = root->left->botRightCorner.fst;
-    for (size_t i = root->left->topLeftCorner.snd; i < r; i++) {
+#pragma omp task shared(root, board, cols)
+    {
+      const size_t r = root->left->botRightCorner.snd,
+                   c = root->left->botRightCorner.fst;
+      for (size_t i = root->left->topLeftCorner.snd; i < r; i++) {
+        const size_t pos = cols * i;
+        for (size_t j = root->left->topLeftCorner.fst; j < c; j++) {
+          if (board[pos + j] == 'F')
+            root->left->info.nFoxes++;
+          else if (board[pos + j] == 'R')
+            root->left->info.nBunnies++;
+        }
+      }
+      splitEntropy(root->left, board, cols);
+    }
+    const size_t r = root->right->botRightCorner.snd,
+                 c = root->right->botRightCorner.fst;
+    for (size_t i = root->right->topLeftCorner.snd; i < r; i++) {
       const size_t pos = cols * i;
-      for (size_t j = root->left->topLeftCorner.fst; j < c; j++) {
+      for (size_t j = root->right->topLeftCorner.fst; j < c; j++) {
         if (board[pos + j] == 'F')
-          root->left->info.nFoxes++;
+          root->right->info.nFoxes++;
         else if (board[pos + j] == 'R')
-          root->left->info.nBunnies++;
+          root->right->info.nBunnies++;
       }
     }
-    splitEntropy(root->left, board, cols);
+
+    splitEntropy(root->right, board, cols);
   }
-
-  const size_t r = root->right->botRightCorner.snd,
-               c = root->right->botRightCorner.fst;
-  for (size_t i = root->right->topLeftCorner.snd; i < r; i++) {
-    const size_t pos = cols * i;
-    for (size_t j = root->right->topLeftCorner.fst; j < c; j++) {
-      if (board[pos + j] == 'F')
-        root->right->info.nFoxes++;
-      else if (board[pos + j] == 'R')
-        root->right->info.nBunnies++;
-    }
-  }
-
-  splitEntropy(root->right, board, cols);
-
-#pragma omp taskwait
 }
-void updateBST(BST *root, const char *restrict const board, const size_t cols) {
+void updateBST(BST *restrict const root, const char *restrict const board,
+               const size_t cols) {
   switch (root->tag) {
   case Leaf:
-#pragma omp parallel
-  {
-#pragma omp single
     splitEntropy(root, board, cols);
-  }
 
-  break;
+    break;
   case Root:
     root->info.nBunnies =
         root->left->info.nBunnies + root->right->info.nBunnies;
     root->info.nFoxes = root->left->info.nFoxes + root->right->info.nFoxes;
-    if (root->info.nBunnies + root->info.nFoxes < 10)
+    if (root->info.nBunnies + root->info.nFoxes < 64)
       mergeBST(root);
 
     break;
@@ -551,10 +554,11 @@ void updateBST(BST *root, const char *restrict const board, const size_t cols) {
 // -------------------------------------------------------------------------------
 // //
 
-Maybe selectCutNaive(SizeTPair topLeft, SizeTPair botRight, CutAxis axis) {
+Maybe selectCutNaive(SizeTPair *restrict const topLeft,
+                     SizeTPair *restrict const botRight, const CutAxis axis) {
   // Just cut it evenly, a simple division by 2 across both axes.
 
-  const size_t lowerLimit = 5;
+  const size_t lowerLimit = 64;
   size_t mid;
   size_t hasCut;
   Maybe result = (Maybe){.hasValue = 0};
@@ -599,8 +603,10 @@ Maybe selectCutNaive(SizeTPair topLeft, SizeTPair botRight, CutAxis axis) {
   return result;
 }
 
-Maybe selectCutBalancedEntropy(SizeTPair topLeft, SizeTPair botRight,
-                               CutAxis axis, PartitionInfo info) {
+Maybe selectCutBalancedEntropy(SizeTPair *restrict const topLeft,
+                               SizeTPair *restrict const botRight,
+                               const CutAxis axis,
+                               const PartitionInfo *restrict const info) {
   // drag a ruler, from one side to the other,
   // until the ratio of entropy between the sides
   // shifts in proportion (from >0.5 to <=0.5, or vice-versa).
@@ -615,8 +621,8 @@ Maybe selectCutBalancedEntropy(SizeTPair topLeft, SizeTPair botRight,
   // hopefully, it is not expensive to be able to iterate through
   // the entities.
   size_t start, end, bestCut, bestDifference = SIZE_MAX;
-  size_t lowerLimitSize = 5;
-  size_t lowerLimitEntropy = 10;
+  size_t lowerLimitSize = 64;
+  size_t lowerLimitEntropy = 24;
   size_t hasCut = 0;
   Maybe result = (Maybe){.hasValue = 0};
 
@@ -693,13 +699,13 @@ Maybe selectCutBalancedEntropy(SizeTPair topLeft, SizeTPair botRight,
   return result;
 }
 
-Maybe selectCutRandom(SizeTPair topLeft, SizeTPair botRight, CutAxis axis) {
+Maybe selectCutRandom(SizeTPair *topLeft, SizeTPair *botRight, CutAxis axis) {
   // Randomized cut.
 
   size_t cutCoord;
   Maybe result = (Maybe){.hasValue = 0};
   size_t randomNumber;
-  size_t lowerLimit = 5;
+  size_t lowerLimit = 64;
   size_t hasCut;
 
   switch (axis) {

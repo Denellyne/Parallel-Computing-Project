@@ -67,7 +67,6 @@ typedef enum { CutHori, CutVerti } CutAxis;
 typedef struct {
   size_t nBunnies;
   size_t nFoxes;
-  size_t totalSpace;
 } PartitionInfo;
 
 // For Binary Search Trees.
@@ -108,53 +107,62 @@ typedef struct _Maybe {
 // -------------------------------------------------------------------------------
 // //
 
-SizeTPair newSizeTPair(size_t first, size_t second);
+SizeTPair newSizeTPair(const size_t first, const size_t second);
 
-SizeTPairPair newSizeTPairPair(SizeTPair first, SizeTPair second);
+SizeTPairPair newSizeTPairPair(const SizeTPair first, const SizeTPair second);
 
-size_t fstSizeTPair(SizeTPair pair);
+size_t fstSizeTPair(const SizeTPair *restrict const pair);
 
-size_t sndSizeTPair(SizeTPair pair);
+size_t sndSizeTPair(const SizeTPair *restrict const pair);
 
-SizeTPair fstSizeTPairPair(SizeTPairPair pair);
+SizeTPair *fstSizeTPairPair(SizeTPairPair *restrict pair);
 
-SizeTPair sndSizeTPairPair(SizeTPairPair pair);
+SizeTPair *sndSizeTPairPair(SizeTPairPair *restrict pair);
 
 void printSizeTPair(SizeTPair pair);
 
 void printSizeTPairPair(SizeTPairPair pair);
 
-BST *newBST(SizeTPair leftPair, SizeTPair rightPair, CutAxis axis);
-BST *newLeaf(SizeTPair leftPair, SizeTPair rightPair, CutAxis axis);
-BST *newLeafVec(SizeTPair leftPair, SizeTPair rightPair, CutAxis axis,
-                Vector *vec);
+BST *newBST(const SizeTPair leftPair, const SizeTPair rightPair,
+            const CutAxis axis);
+BST *newLeaf(const SizeTPair leftPair, SizeTPair rightPair, const CutAxis axis);
+BST *newLeafVec(const SizeTPair leftPair, const SizeTPair rightPair,
+                const CutAxis axis, Vector *restrict vec);
 
 BST *init(const size_t maxSize, const char *restrict const board);
 
-void freeBST(BST *root);
+void freeBST(BST *restrict root);
 
-void mergeBST(BST *root);
+void mergeBST(BST *restrict root);
 
-void splitBST(BST *root, SizeTPair fstCoord, SizeTPair sndCoord);
+void splitBST(BST *restrict root, SizeTPair *restrict const fstCoord,
+              SizeTPair *restrict const sndCoord);
 
 void printBST(BST *root);
 
-size_t min(size_t x, size_t y);
+size_t min(const size_t x, const size_t y);
 
-size_t max(size_t x, size_t y);
+size_t max(const size_t x, const size_t y);
 
-size_t calculateEntropy(PartitionInfo info);
+size_t calculateEntropy(const PartitionInfo *restrict const info);
 
-Maybe selectCutNaive(SizeTPair topLeft, SizeTPair botRight, CutAxis axis);
+Maybe selectCutNaive(SizeTPair *restrict topLeft, SizeTPair *restrict botRight,
+                     const CutAxis axis);
 
-Maybe selectCutBalancedEntropy(SizeTPair topLeft, SizeTPair botRight,
-                               CutAxis axis, PartitionInfo info);
+Maybe selectCutBalancedEntropy(SizeTPair *restrict const topLeft,
+                               SizeTPair *restrict const botRight,
+                               const CutAxis axis,
+                               const PartitionInfo *restrict const info);
 
-void updateBST(BST *root, const char *restrict const board, const size_t cols);
+void updateBST(BST *restrict const root, const char *restrict const board,
+               const size_t cols);
 
-Maybe selectCutRandom(SizeTPair topLeft, SizeTPair botRight, CutAxis axis);
+Maybe selectCutRandom(SizeTPair *restrict const topLeft,
+                      SizeTPair *restrict const botRight, const CutAxis axis);
 
-void searchBorderBST(BST *root, SizeTPair fstCoord, SizeTPair sndCoord,
-                     size_t isVerti);
+void searchBorderBST(const BST *restrict const root,
+                     const SizeTPair *restrict const fstCoord,
+                     const SizeTPair *restrict const sndCoord,
+                     const size_t isVerti);
 
 #endif // !TREE
