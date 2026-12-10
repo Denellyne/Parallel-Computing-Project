@@ -556,10 +556,11 @@ Maybe selectCutNaive(SizeTPair *restrict const topLeft,
 
   switch (axis) {
   case CutHori:
-    hasCut = (sndSizeTPair(botRight) - sndSizeTPair(topLeft)) / 2 >= lowerLimit;
+    hasCut =
+        (sndSizeTPair(botRight) - sndSizeTPair(topLeft)) >> 1 >= lowerLimit;
 
     if (hasCut) {
-      mid = (sndSizeTPair(topLeft) + sndSizeTPair(botRight)) / 2;
+      mid = (sndSizeTPair(topLeft) + sndSizeTPair(botRight)) >> 1;
 
       result.value =
           newSizeTPairPair(newSizeTPair(fstSizeTPair(topLeft), mid),
@@ -570,11 +571,12 @@ Maybe selectCutNaive(SizeTPair *restrict const topLeft,
     break;
 
   case CutVerti:
-    hasCut = (fstSizeTPair(botRight) - fstSizeTPair(topLeft)) / 2 >= lowerLimit;
+    hasCut =
+        (fstSizeTPair(botRight) - fstSizeTPair(topLeft)) >> 1 >= lowerLimit;
 
     if (hasCut) {
 
-      mid = (fstSizeTPair(topLeft) + fstSizeTPair(botRight)) / 2;
+      mid = (fstSizeTPair(topLeft) + fstSizeTPair(botRight)) >> 1;
       result.value =
           newSizeTPairPair(newSizeTPair(mid, sndSizeTPair(topLeft)),
                            newSizeTPair(mid, sndSizeTPair(botRight)));
@@ -684,14 +686,14 @@ Maybe selectCutBalancedEntropy(SizeTPair *restrict const topLeft,
     break;
   }
 
-  if (!hasCut) {
-    result = selectCutNaive(topLeft, botRight, axis);
-  }
+  if (!hasCut)
+    return selectCutRandom(topLeft, botRight, axis);
 
   return result;
 }
 
-Maybe selectCutRandom(SizeTPair *topLeft, SizeTPair *botRight, CutAxis axis) {
+Maybe selectCutRandom(SizeTPair *restrict const topLeft,
+                      SizeTPair *restrict const botRight, const CutAxis axis) {
   // Randomized cut.
 
   size_t cutCoord;
@@ -707,7 +709,7 @@ Maybe selectCutRandom(SizeTPair *topLeft, SizeTPair *botRight, CutAxis axis) {
                    lowerLimit;
 
     hasCut =
-        (sndSizeTPair(botRight) - sndSizeTPair(topLeft)) / 2 >= lowerLimit &&
+        (sndSizeTPair(botRight) - sndSizeTPair(topLeft)) >> 1 >= lowerLimit &&
         randomNumber >= lowerLimit + sndSizeTPair(botRight) &&
         sndSizeTPair(topLeft) >= lowerLimit + randomNumber;
 
@@ -730,7 +732,7 @@ Maybe selectCutRandom(SizeTPair *topLeft, SizeTPair *botRight, CutAxis axis) {
                    lowerLimit;
 
     hasCut =
-        (sndSizeTPair(botRight) - sndSizeTPair(topLeft)) / 2 >= lowerLimit &&
+        (sndSizeTPair(botRight) - sndSizeTPair(topLeft)) >> 1 >= lowerLimit &&
         randomNumber >= 5 + fstSizeTPair(botRight) &&
         fstSizeTPair(topLeft) >= 5 + randomNumber;
 
@@ -755,9 +757,9 @@ Maybe selectCutRandom(SizeTPair *topLeft, SizeTPair *botRight, CutAxis axis) {
     break;
   }
 
-  if (!hasCut) {
-    result = selectCutNaive(topLeft, botRight, axis);
-  }
+  // if (!hasCut) {
+  //   result = selectCutNaive(topLeft, botRight, axis);
+  // }
 
   return result;
 }
