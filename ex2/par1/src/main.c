@@ -336,10 +336,10 @@ static inline bool safePlay(const BST *restrict const leaf,
   // is strictly within the partition represented by leaf.
   // That is, it returns false if (i, j) is at the border or
   // outside of it.
-  return entity->i > fstSizeTPair(leaf->topLeftCorner) &&
-         entity->i < fstSizeTPair(leaf->botRightCorner) &&
-         entity->j > sndSizeTPair(leaf->topLeftCorner) &&
-         entity->j < sndSizeTPair(leaf->botRightCorner);
+  return entity->i >= fstSizeTPair(leaf->topLeftCorner) &&
+         entity->i <= fstSizeTPair(leaf->botRightCorner) &&
+         entity->j >= sndSizeTPair(leaf->topLeftCorner) &&
+         entity->j <= sndSizeTPair(leaf->botRightCorner);
 }
 
 static inline Vector *updateFoxStateVec(BST *restrict const leaf,

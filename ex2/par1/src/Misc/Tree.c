@@ -332,6 +332,21 @@ void splitBST(BST *root, SizeTPair fstCoord, SizeTPair sndCoord) {
 
   root->left =
       newLeafVec(root->topLeftCorner, sndCoord, !root->creationAxis, vec);
+
+  // DO NOT EVER USE LOWERLIMIT AS LESS THAN 2 PLEASE.
+  // (at the cutSelection functions)
+  switch (root->creationAxis) {
+  case CutHori:
+    fstCoord.snd = sndSizeTPair(fstCoord) + 1;
+    break;
+  case CutVerti:
+    fstCoord.snd = fstSizeTPair(fstCoord) + 1;
+    break;
+  default:
+    printf("\n\nERROR at splitBST: invalid axis.\n\n");
+    abort();
+    break;
+  }
   root->right = newLeaf(fstCoord, root->botRightCorner, !root->creationAxis);
 }
 
