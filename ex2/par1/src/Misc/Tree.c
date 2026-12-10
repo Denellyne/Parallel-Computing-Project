@@ -252,12 +252,7 @@ void freeBST(BST *root) {
 // to leave it only when performance actually matters. During
 // development, I'd advise against its removal. It can save time.
 // The point here is that certain behaviours are meaningless.
-void mergeBST(BST *root) {
-
-  if (root->tag != Root || root->left == NULL || root->right == NULL) {
-    printf("\n\nERROR: Attempted to merge a BST with null children!\n\n");
-    abort();
-  }
+void mergeBST(BST *restrict const root) {
   if (root->left->tag != Leaf || root->right->tag != Leaf)
     return;
 
@@ -330,10 +325,6 @@ void mergeBST(BST *root) {
 void splitBST(BST *restrict const root, SizeTPair *restrict const fstCoord,
               SizeTPair *restrict const sndCoord) {
 
-  if (root->tag != Leaf || root->vec == NULL) {
-    printf("\n\nERROR: Attempted to split a BST with non null children!\n\n");
-    abort();
-  }
   Vector *vec = root->vec;
   root->tag = Root;
 
@@ -417,9 +408,9 @@ void printBST(BST *root) { printBSTPriv(root, 0); }
 // //
 
 // My own 2-ary min/max functions.
-size_t min(size_t x, size_t y) { return x < y ? x : y; }
+size_t min(const size_t x, const size_t y) { return x < y ? x : y; }
 
-size_t max(size_t x, size_t y) { return x >= y ? x : y; }
+size_t max(const size_t x, const size_t y) { return x >= y ? x : y; }
 
 // -------------------------------------------------------------------------------
 // //
@@ -621,8 +612,8 @@ Maybe selectCutBalancedEntropy(SizeTPair *restrict const topLeft,
   // hopefully, it is not expensive to be able to iterate through
   // the entities.
   size_t start, end, bestCut, bestDifference = SIZE_MAX;
-  size_t lowerLimitSize = 64;
-  size_t lowerLimitEntropy = 24;
+  const size_t lowerLimitSize = 64;
+  const size_t lowerLimitEntropy = 24;
   size_t hasCut = 0;
   Maybe result = (Maybe){.hasValue = 0};
 
@@ -649,11 +640,12 @@ Maybe selectCutBalancedEntropy(SizeTPair *restrict const topLeft,
 
   end = (end < lowerLimitSize) ? 0 : end - lowerLimitSize;
   for (size_t pos = start + lowerLimitSize; pos <= end; pos++) {
-    size_t entropyLeft = calculateEntropy(info);
-    size_t entropyRight = calculateEntropy(info);
+    const size_t entropyLeft = calculateEntropy(info);
+    const size_t entropyRight = calculateEntropy(info);
 
-    size_t difference = entropyLeft > entropyRight ? entropyLeft - entropyRight
-                                                   : entropyRight - entropyLeft;
+    const size_t difference = entropyLeft > entropyRight
+                                  ? entropyLeft - entropyRight
+                                  : entropyRight - entropyLeft;
 
     if (difference < bestDifference && entropyLeft >= lowerLimitEntropy &&
         entropyRight >= lowerLimitEntropy) {
@@ -705,7 +697,7 @@ Maybe selectCutRandom(SizeTPair *topLeft, SizeTPair *botRight, CutAxis axis) {
   size_t cutCoord;
   Maybe result = (Maybe){.hasValue = 0};
   size_t randomNumber;
-  size_t lowerLimit = 64;
+  const size_t lowerLimit = 64;
   size_t hasCut;
 
   switch (axis) {

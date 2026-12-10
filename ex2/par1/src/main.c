@@ -60,16 +60,13 @@ static inline char _selectMove(const struct gameInfo *restrict const game,
   char moves[4]; // priority - N,E,S,W
 
   // Can move N?
-  if ((int)pos - (int)c >= 0 &&
-      checkDirection(board[pos - c], row == 0) == target)
+  if (checkDirection(board[pos - c], row == 0) == target)
     moves[i++] = NORTH;
-  if ((int)pos + 1 < game->r * game->c &&
-      checkDirection(board[pos + 1], col + 1 == c) == target)
+  if (checkDirection(board[pos + 1], col + 1 == c) == target)
     moves[i++] = EAST;
-  if ((int)pos + (int)c < game->r * game->c &&
-      checkDirection(board[pos + c], row + 1 == r) == target)
+  if (checkDirection(board[pos + c], row + 1 == r) == target)
     moves[i++] = SOUTH;
-  if ((int)pos - 1 >= 0 && checkDirection(board[pos - 1], col == 0) == target)
+  if (checkDirection(board[pos - 1], col == 0) == target)
     moves[i++] = WEST;
 
   DEBUG_PRINT(
@@ -357,7 +354,7 @@ static inline Vector *updateFoxStateVec(BST *restrict const leaf,
     Entry head = vec->data[idx];
     if (!safePlay(leaf, &head)) {
       if (!unplayed)
-        unplayed = createVectorPtr(2);
+        unplayed = createVectorPtr(8);
       addNode(unplayed, head);
       continue;
     }
@@ -413,7 +410,7 @@ static inline Vector *updateFoxState(BST *restrict const leaf,
     Entry head = vec->data[idx];
     if (!safePlay(leaf, &head)) {
       if (!unplayed)
-        unplayed = createVectorPtr(2);
+        unplayed = createVectorPtr(8);
       addNode(unplayed, head);
       continue;
     }
@@ -468,7 +465,7 @@ static inline Vector *updateRabbitStateVec(BST *restrict const leaf,
     const Entry head = vec->data[idx];
     if (!safePlay(leaf, &head)) {
       if (!unplayed)
-        unplayed = createVectorPtr(2);
+        unplayed = createVectorPtr(8);
       addNode(unplayed, head);
       continue;
     }
@@ -499,7 +496,7 @@ static inline Vector *updateRabbitState(BST *restrict const leaf,
     const Entry head = vec->data[idx];
     if (!safePlay(leaf, &head)) {
       if (!unplayed)
-        unplayed = createVectorPtr(2);
+        unplayed = createVectorPtr(8);
       addNode(unplayed, head);
       continue;
     }

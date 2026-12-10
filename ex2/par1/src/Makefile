@@ -3,7 +3,7 @@ BFLAGS =
 CFLAGS = -O2 -ftree-vectorize  -fvect-cost-model=dynamic -fno-math-errno -fno-trapping-math -ffinite-loops -fpredictive-commoning -ffinite-math-only -march=native -ffast-math  -flto  -fno-semantic-interposition -fvisibility=hidden -fdata-sections -ffunction-sections -lm -fopenmp
 OBJ := $(shell find . -name '*.c')
 TEST := *.md
-DEBUG = -O1 -g -fno-omit-frame-pointer -Wuninitialized -Wall -Wextra -Wpedantic -Wshadow  -Wno-unused-result -Wcast-align -lm -fopenmp -fsanitize=undefined,address,leak
+DEBUG = -O1 -g -fno-omit-frame-pointer -Wuninitialized -Wall -Wextra -Wpedantic -Wshadow  -Wno-unused-result -Wcast-align -lm -fopenmp 
 OUT = ../bin/main
 CORES = ./cores/core.*
 
