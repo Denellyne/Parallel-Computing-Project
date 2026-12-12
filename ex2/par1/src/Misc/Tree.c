@@ -156,7 +156,8 @@ BST *initPrivate(BST *root, const char *restrict const board, const size_t cols,
 
 #pragma omp taskgroup
   {
-#pragma omp task shared(board, cols)
+#pragma omp task shared(board, cols, queryRabbit, queryFox, c,                 \
+                            rabbitCumulativeSumsM, foxCumulativeSumsM)
     initPrivate(root->left, board, cols, queryRabbit, queryFox, c,
                 rabbitCumulativeSumsM, foxCumulativeSumsM);
 
@@ -345,10 +346,10 @@ void splitBST(BST *restrict const root, SizeTPair *restrict const fstCoord,
   case CutVerti:
     fstCoord->fst = fstSizeTPair(fstCoord) + 1;
     break;
-  default:
-    printf("\n\nERROR at splitBST: invalid axis.\n\n");
-    abort();
-    break;
+    // default:
+    //   printf("\n\nERROR at splitBST: invalid axis.\n\n");
+    //   abort();
+    //   break;
   }
   root->right = newLeaf(*fstCoord, root->botRightCorner, !root->creationAxis);
 }
@@ -413,9 +414,13 @@ void printBST(BST *root) { printBSTPriv(root, 0); }
 // //
 
 // My own 2-ary min/max functions.
-size_t min(const size_t x, const size_t y) { return x < y ? x : y; }
+static inline size_t min(const size_t x, const size_t y) {
+  return x < y ? x : y;
+}
 
-size_t max(const size_t x, const size_t y) { return x >= y ? x : y; }
+static inline size_t max(const size_t x, const size_t y) {
+  return x >= y ? x : y;
+}
 
 // -------------------------------------------------------------------------------
 // //
@@ -505,13 +510,13 @@ void updateBST(BST *restrict const root, const char *restrict const board,
 
     break;
   case Root:
-    if (calculateEntropy(queryRabbit(c, rabbitCumulativeSumsM, root->topLeftCorner.snd,
-				     root->topLeftCorner.fst, root->botRightCorner.snd,
-				     root->botRightCorner.fst),
-			 queryFox(c, foxCumulativeSumsM, root->topLeftCorner.snd,
-				  root->topLeftCorner.fst, root->botRightCorner.snd,
-				  root->botRightCorner.fst)) <
-			 64)
+    if (calculateEntropy(
+            queryRabbit(c, rabbitCumulativeSumsM, root->topLeftCorner.snd,
+                        root->topLeftCorner.fst, root->botRightCorner.snd,
+                        root->botRightCorner.fst),
+            queryFox(c, foxCumulativeSumsM, root->topLeftCorner.snd,
+                     root->topLeftCorner.fst, root->botRightCorner.snd,
+                     root->botRightCorner.fst)) < 64)
       mergeBST(root);
 
     break;
@@ -587,12 +592,12 @@ Maybe selectCutNaive(SizeTPair *restrict const topLeft,
 
     break;
 
-  default:
-    printf("\n\nERROR at selectCutNaive: invalid axis.\n\n");
-
-    abort();
-
-    break;
+    // default:
+    //   printf("\n\nERROR at selectCutNaive: invalid axis.\n\n");
+    //
+    //   abort();
+    //
+    //   break;
   }
 
   return result;
@@ -629,77 +634,73 @@ Maybe selectCutBalancedEntropy(
   const size_t lowerLimitEntropy = 24;
   size_t hasCut = 0;
   Maybe result = (Maybe){.hasValue = 0};
+  const size_t topLeftFst = topLeft->fst;
+  const size_t topLeftSnd = topLeft->snd;
+  const size_t botRightFst = botRight->fst;
+  const size_t botRightSnd = botRight->snd;
+  size_t (*qRabbits)(const size_t, const size_t *, const size_t, const size_t,
+                     const size_t, const size_t) = queryRabbit;
+  size_t (*qFoxes)(const size_t, const size_t *, const size_t, const size_t,
+                   const size_t, const size_t) = queryFox;
+  const size_t *const restrict foxCum = foxCumulativeSumsM;
+  const size_t *const restrict rabbitCum = rabbitCumulativeSumsM;
 
   switch (axis) {
   case CutHori:
-    start = sndSizeTPair(topLeft);
-    end = sndSizeTPair(botRight);
+    start = topLeftSnd;
+    end = botRightSnd;
 
     break;
 
   case CutVerti:
-    start = fstSizeTPair(topLeft);
-    end = fstSizeTPair(botRight);
+    start = topLeftFst;
+    end = botRightSnd;
 
     break;
 
-  default:
-    printf("\n\nERROR at selectCutRandom: invalid axis.\n\n");
-
-    abort();
-
-    break;
+    // default:
+    //   printf("\n\nERROR at selectCutRandom: invalid axis.\n\n");
+    //
+    //   abort();
+    //
+    //   break;
   }
 
   end = (end < lowerLimitSize) ? 0 : end - lowerLimitSize;
+#pragma omp parallel for shared(qRabbits, qFoxes, topLeftFst, topLeftSnd,      \
+                                    botRightFst, botRightSnd, rabbitCum,       \
+                                    foxCum)
   for (size_t pos = start + lowerLimitSize; pos <= end; pos++) {
     size_t entropyLeft, entropyRight;
     switch (axis) {
     case CutHori:
-      entropyLeft =
-	calculateEntropy(queryRabbit(c, rabbitCumulativeSumsM, pos,
-				     topLeft->fst, pos,
-				     botRight->fst),
-			 queryFox(c, foxCumulativeSumsM, pos,
-				  topLeft->fst, pos,
-				  botRight->fst));
-      entropyRight =
-	calculateEntropy(queryRabbit(c, rabbitCumulativeSumsM, pos,
-				     topLeft->fst, pos,
-				     botRight->fst),
-			 queryFox(c, foxCumulativeSumsM, pos,
-				  topLeft->fst, pos,
-				  botRight->fst));
+      entropyLeft = calculateEntropy(
+          qRabbits(c, rabbitCum, pos, topLeftFst, pos, botRightFst),
+          qFoxes(c, foxCum, pos, topLeftFst, pos, botRightFst));
+      entropyRight = calculateEntropy(
+          qRabbits(c, rabbitCum, pos, topLeftFst, pos, botRightFst),
+          qFoxes(c, foxCum, pos, topLeftFst, pos, botRightFst));
       break;
 
     case CutVerti:
-      entropyLeft =
-	calculateEntropy(queryRabbit(c, rabbitCumulativeSumsM, topLeft->snd,
-				     pos, botRight->snd,
-				     pos),
-			 queryFox(c, foxCumulativeSumsM, topLeft->snd,
-				  pos, botRight->snd,
-				  pos));
-      entropyRight =
-	calculateEntropy(queryRabbit(c, rabbitCumulativeSumsM, topLeft->snd,
-				     pos, botRight->snd,
-				     pos),
-			 queryFox(c, foxCumulativeSumsM, topLeft->snd,
-				  pos, botRight->snd,
-				  pos));
+      entropyLeft = calculateEntropy(
+          qRabbits(c, rabbitCum, topLeftSnd, pos, botRightSnd, pos),
+          qFoxes(c, foxCum, topLeftSnd, pos, botRightSnd, pos));
+      entropyRight = calculateEntropy(
+          qRabbits(c, rabbitCum, topLeftSnd, pos, botRightSnd, pos),
+          qFoxes(c, foxCum, topLeftSnd, pos, botRightSnd, pos));
       break;
 
-    default:
-      printf("\n\nERROR at selectCutBalancedEntropy: invalid axis.\n\n");
-	  
-      abort();
-      
-      break;
-
+      // default:
+      //   printf("\n\nERROR at selectCutBalancedEntropy: invalid axis.\n\n");
+      //
+      //   abort();
+      //
+      //   break;
     }
     const size_t difference = entropyLeft > entropyRight
-      ? entropyLeft - entropyRight
-      : entropyRight - entropyLeft;
+                                  ? entropyLeft - entropyRight
+                                  : entropyRight - entropyLeft;
 
     if (difference < bestDifference && entropyLeft >= lowerLimitEntropy &&
         entropyRight >= lowerLimitEntropy) {
@@ -712,9 +713,8 @@ Maybe selectCutBalancedEntropy(
   switch (axis) {
   case CutHori:
     if (hasCut) {
-      result.value =
-          newSizeTPairPair(newSizeTPair(fstSizeTPair(topLeft), bestCut),
-                           newSizeTPair(fstSizeTPair(botRight), bestCut));
+      result.value = newSizeTPairPair(newSizeTPair(topLeftFst, bestCut),
+                                      newSizeTPair(botRightFst, bestCut));
       result.hasValue = 1;
     }
 
@@ -730,12 +730,12 @@ Maybe selectCutBalancedEntropy(
 
     break;
 
-  default:
-    printf("\n\nERROR at selectCutBalancedEntropy: invalid axis.\n\n");
-
-    abort();
-
-    break;
+    // default:
+    //   printf("\n\nERROR at selectCutBalancedEntropy: invalid axis.\n\n");
+    //
+    //   abort();
+    //
+    //   break;
   }
 
   if (!hasCut)
@@ -801,12 +801,12 @@ Maybe selectCutRandom(SizeTPair *restrict const topLeft,
 
     break;
 
-  default:
-    printf("\n\nERROR at selectCutNaive: invalid axis.\n\n");
-
-    abort();
-
-    break;
+    // default:
+    //   printf("\n\nERROR at selectCutNaive: invalid axis.\n\n");
+    //
+    //   abort();
+    //
+    //   break;
   }
 
   // if (!hasCut) {

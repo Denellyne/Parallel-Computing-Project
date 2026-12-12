@@ -46,32 +46,33 @@ void printStateTemp(const struct gameInfo *restrict game);
 
 // Entity Count - Prefix Summary Logic
 // ----------------------------------------------------------------------------
-static void _updateEntityCumulativeSums(const struct gameInfo *restrict game,
-                                        size_t *entityCumulativeSumsM,
-                                        const char target) {
+static void
+_updateEntityCumulativeSums(const struct gameInfo *restrict game,
+                            size_t *restrict const entityCumulativeSumsM,
+                            const char target) {
   const size_t rows = (size_t)game->r;
   const size_t cols = (size_t)game->c;
   const size_t width = cols + 1;
+  const char *restrict const board = game->boardM;
+  size_t *restrict const cumSums = entityCumulativeSumsM;
 
   // padding: row_0 and column_0 must be 0
-#pragma omp parallel for shared(entityCumulativeSumsM)
-  for (size_t pCol = 0; pCol < width; pCol++)
-    entityCumulativeSumsM[pCol] = 0;
-#pragma omp parallel for shared(entityCumulativeSumsM)
-  for (size_t pRow = 0; pRow <= rows; pRow++)
-    entityCumulativeSumsM[pRow * width] = 0;
+#pragma omp parallel for shared(cumSums, width)
+  for (size_t pCol = 0; pCol <= width * rows; pCol++)
+    cumSums[pCol] = 0;
 
   // compute cumulativeSums matrix
 
-#pragma omp parallel for collapse(1) schedule(guided)                          \
-    shared(game, entityCumulativeSumsM, target)
+#pragma omp parallel for collapse(1)                                           \
+    shared(board, cumSums, target, rows, cols, width)
   for (size_t pRow = 1; pRow <= rows; pRow++) {
+    const size_t idx1 = pRow * width;
+    const size_t idx2 = idx1 - width;
     for (size_t pCol = 1; pCol <= cols; pCol++) {
-      entityCumulativeSumsM[pRow * width + pCol] =
-          entityCumulativeSumsM[(pRow - 1) * width + pCol] +
-          entityCumulativeSumsM[pRow * width + (pCol - 1)] -
-          entityCumulativeSumsM[(pRow - 1) * width + (pCol - 1)] +
-          (game->boardM[(pRow - 1) * cols + (pCol - 1)] == target ? 1 : 0);
+      cumSums[idx1 + pCol] =
+          cumSums[idx2 + pCol] + cumSums[idx1 + (pCol - 1)] -
+          cumSums[idx2 + (pCol - 1)] +
+          (board[(pRow - 1) * cols + (pCol - 1)] == target ? 1 : 0);
     }
   }
 }
@@ -83,13 +84,14 @@ static void updateRabbitCumulativeSums(const struct gameInfo *restrict game) {
 }
 
 // Number of entities in the submatrix (tlRow,tlCol)-(brRow,brCol)
-static size_t query(const size_t *cumulativeSums, const size_t width,
-                    const size_t tlRow, const size_t tlCol, const size_t brRow,
-                    const size_t brCol) {
-  return cumulativeSums[(brRow + 1) * width + (brCol + 1)] -
-         cumulativeSums[tlRow * width + (brCol + 1)] -
-         cumulativeSums[(brRow + 1) * width + tlCol] +
-         cumulativeSums[tlRow * width + tlCol];
+static size_t query(const size_t *restrict const cumulativeSums,
+                    const size_t width, const size_t tlRow, const size_t tlCol,
+                    const size_t brRow, const size_t brCol) {
+  const size_t *cumSums = cumulativeSums;
+  const size_t idx1 = (brRow + 1) * width;
+  const size_t idx2 = tlRow * width;
+  return cumSums[idx1 + (brCol + 1)] - cumSums[idx2 + (brCol + 1)] -
+         cumSums[idx1 + tlCol] + cumSums[idx2 + tlCol];
 }
 
 static size_t getRabbitCount(const size_t c,

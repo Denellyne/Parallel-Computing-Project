@@ -1,0 +1,427 @@
+make: Entering directory '/home/santos/code/Paralel-Computing-Project-/ex2/par1/src'
+Linking...
+gcc -DBENCHMARK -O2 -ftree-vectorize  -fopt-info-vec-missed -fvect-cost-model=dynamic -fno-math-errno -fno-trapping-math -ffinite-loops -fpredictive-commoning -ffinite-math-only -march=native -ffast-math  -flto  -fno-semantic-interposition -fvisibility=hidden -fdata-sections -ffunction-sections -lm -fopenmp ./Misc/Tree.c ./main.c -o ../bin/main 
+./Misc/Tree.c:200:17: missed: failed: bit offset alignment.
+./Misc/Tree.c:200:17: missed: not vectorized: statement is an unsupported bitfield access _1 = root_7(D)->tag;
+./Misc/Tree.c:205:7: missed: statement clobbers memory: freeBST (pretmp_16);
+./Misc/Tree.c:206:7: missed: statement clobbers memory: freeBST (_4);
+./Misc/Vector.h:84:5: missed: statement clobbers memory: free (_15);
+./Misc/Vector.h:85:5: missed: statement clobbers memory: free (pretmp_16);
+./Misc/Tree.c:210:5: missed: statement clobbers memory: free (root_7(D));
+./Misc/Tree.c:335:13: missed: failed: bit offset alignment.
+./Misc/Tree.c:335:13: missed: not vectorized: statement is an unsupported bitfield access *root_1(D).tag = 1;
+./Misc/Tree.c:127:23: missed: statement clobbers memory: root_26 = calloc (1, 56);
+./Misc/Tree.c:135:22: missed: not vectorized: statement is an unsupported bitfield access *root_26.creationAxis = _27;
+./Misc/Tree.c:342:15: missed: not vectorized: statement is an unsupported bitfield access _8 = *root_1(D).creationAxis;
+./Misc/Tree.c:112:23: missed: statement clobbers memory: root_28 = calloc (1, 56);
+./Misc/Vector.h:76:17: missed: statement clobbers memory: vec_31 = calloc (1, 24);
+./Misc/Vector.h:79:15: missed: statement clobbers memory: _32 = calloc (4, 24);
+./Misc/Tree.c:120:22: missed: not vectorized: statement is an unsupported bitfield access *root_28.creationAxis = _27;
+./main.c:50:1: missed: statement clobbers memory: __builtin_GOMP_parallel (_updateEntityCumulativeSums._omp_fn.0, &.omp_data_o.30, 0, 0);
+./main.c:50:1: missed: statement clobbers memory: __builtin_GOMP_parallel (_updateEntityCumulativeSums._omp_fn.1, &.omp_data_o.32, 0, 0);
+./main.c:50:1: missed: statement clobbers memory: __builtin_GOMP_parallel (_updateEntityCumulativeSums._omp_fn.2, &.omp_data_o.34, 0, 0);
+./main.c:63:9: missed: not vectorized: vectorization is not profitable.
+./main.c:69:9: missed: not vectorized: vectorization is not profitable.
+./main.c:69:9: missed: not vectorized: vectorization is not profitable.
+./main.c:63:9: missed: not vectorized: vectorization is not profitable.
+./main.c:69:9: missed: not vectorized: vectorization is not profitable.
+./main.c:69:9: missed: not vectorized: vectorization is not profitable.
+./main.c:63:9: missed: not vectorized: vectorization is not profitable.
+./main.c:69:9: missed: not vectorized: vectorization is not profitable.
+./main.c:69:9: missed: not vectorized: vectorization is not profitable.
+./Misc/Tree.c:675:5: missed: couldn't vectorize loop
+./Misc/Tree.c:675:5: missed: not vectorized: Infinite loop detected.
+./Misc/Tree.c:688:11: missed: statement clobbers memory: qFoxes_14 (c_23, foxCum_20, topLeftSnd_16, pos_3, botRightSnd_18, pos_3);
+./Misc/Tree.c:687:11: missed: statement clobbers memory: _42 = qRabbits_13 (c_23, rabbitCum_19, topLeftSnd_16, pos_3, botRightSnd_18, pos_3);
+./Misc/Tree.c:691:11: missed: statement clobbers memory: qFoxes_14 (c_23, foxCum_20, topLeftSnd_16, pos_3, botRightSnd_18, pos_3);
+./Misc/Tree.c:690:11: missed: statement clobbers memory: _45 = qRabbits_13 (c_23, rabbitCum_19, topLeftSnd_16, pos_3, botRightSnd_18, pos_3);
+./Misc/Tree.c:679:11: missed: statement clobbers memory: qFoxes_14 (c_23, foxCum_20, pos_3, topLeftFst_15, pos_3, botRightFst_17);
+./Misc/Tree.c:678:11: missed: statement clobbers memory: _48 = qRabbits_13 (c_23, rabbitCum_19, pos_3, topLeftFst_15, pos_3, botRightFst_17);
+./Misc/Tree.c:682:11: missed: statement clobbers memory: qFoxes_14 (c_23, foxCum_20, pos_3, topLeftFst_15, pos_3, botRightFst_17);
+./Misc/Tree.c:681:11: missed: statement clobbers memory: _51 = qRabbits_13 (c_23, rabbitCum_19, pos_3, topLeftFst_15, pos_3, botRightFst_17);
+./Misc/Tree.c:695:7: missed: statement clobbers memory: __builtin_puts (&"\n\nERROR at selectCutBalancedEntropy: invalid axis.\n"[0]);
+./Misc/Tree.c:697:7: missed: statement clobbers memory: abort ();
+./Misc/Tree.c:708:15: missed: not vectorized: vectorization is not profitable.
+./Misc/Tree.c:708:15: missed: not vectorized: vectorization is not profitable.
+./Misc/Tree.c:708:15: missed: not vectorized: vectorization is not profitable.
+./Misc/Vector.h:49:45: missed: couldn't vectorize loop
+./Misc/Vector.h:49:34: missed: not vectorized: more than one data ref in stmt: *_28 = *_23;
+./Misc/Vector.h:49:34: missed: not vectorized: more than one data ref in stmt: *_28 = *_23;
+./Misc/Vector.h:56:45: missed: couldn't vectorize loop
+./Misc/Vector.h:56:34: missed: not vectorized: more than one data ref in stmt: *_28 = *_23;
+./Misc/Vector.h:56:34: missed: not vectorized: more than one data ref in stmt: *_28 = *_23;
+./main.c:62:19: missed: statement clobbers memory: __builtin_memset (_29, 0, _31);
+./main.c:65:12: missed: couldn't vectorize loop
+./main.c:65:27: missed: not vectorized: no vectype for stmt: *_24 = 0;
+ scalar_type: size_t
+./main.c:74:32: missed: couldn't vectorize loop
+./main.c:74:32: missed: not vectorized: unsupported control flow in loop.
+./main.c:74:32: missed: couldn't vectorize loop
+./main.c:76:18: missed: not vectorized: no vectype for stmt: _36 = *_35;
+ scalar_type: size_t
+./Misc/Tree.c:606:7: missed: statement clobbers memory: __builtin_GOMP_parallel (selectCutBalancedEntropy._omp_fn.0, &.omp_data_o.9, 0, 0);
+./Misc/Tree.c:782:21: missed: statement clobbers memory: _114 = rand ();
+./Misc/Tree.c:794:13: missed: statement clobbers memory: _128 = rand ();
+./Misc/Tree.c:759:21: missed: statement clobbers memory: _93 = rand ();
+./Misc/Tree.c:771:13: missed: statement clobbers memory: _104 = rand ();
+./Misc/Tree.c:816:10: missed: not vectorized: statement is an unsupported bitfield access MEM[(struct _Maybe *)&result].hasValue = result$hasValue_138;
+./Misc/Tree.c:816:10: missed: not vectorized: more than one data ref in stmt: <retval> = result;
+./Misc/Tree.c:744:10: missed: not vectorized: statement is an unsupported bitfield access MEM[(struct _Maybe *)&result].hasValue = 1;
+./Misc/Tree.c:744:10: missed: not vectorized: more than one data ref in stmt: <retval> = result;
+./Misc/Tree.c:734:5: missed: statement clobbers memory: __builtin_puts (&"\n\nERROR at selectCutBalancedEntropy: invalid axis.\n"[0]);
+./Misc/Tree.c:736:5: missed: statement clobbers memory: abort ();
+./Misc/Tree.c:662:5: missed: statement clobbers memory: __builtin_puts (&"\n\nERROR at selectCutRandom: invalid axis.\n"[0]);
+./Misc/Tree.c:664:5: missed: statement clobbers memory: abort ();
+./Misc/Tree.c:670:9: missed: not vectorized: vectorization is not profitable.
+./Misc/Tree.c:670:9: missed: not vectorized: vectorization is not profitable.
+./Misc/Tree.c:670:9: missed: not vectorized: vectorization is not profitable.
+./Misc/Tree.c:816:10: missed: not vectorized: vectorization is not profitable.
+./Misc/Tree.c:744:10: missed: not vectorized: vectorization is not profitable.
+./Misc/Tree.c:150:56: missed: not vectorized: statement is an unsupported bitfield access _1 = root_10(D)->creationAxis;
+./Misc/Tree.c:149:18: missed: statement clobbers memory: cutOpt = selectCutBalancedEntropy (_4, _3, _2, queryRabbit_11(D), queryFox_12(D), c_13(D), rabbitCumulativeSumsM_14(D), foxCumulativeSumsM_15(D)); [return slot optimization]
+./Misc/Tree.c:155:3: missed: statement clobbers memory: splitBST.isra (root_10(D), &cutOpt.value.fst, MEM[(struct SizeTPair *)&cutOpt + 24B]);
+./Misc/Tree.c:140:6: missed: statement clobbers memory: __builtin_GOMP_taskgroup_start ();
+./Misc/Tree.c:140:6: missed: statement clobbers memory: __builtin_GOMP_task (initPrivate._omp_fn.0, &.omp_data_o.1, 0B, 64, 8, 1, 0, 0B, 0, 0B);
+./Misc/Tree.c:164:5: missed: statement clobbers memory: initPrivate (_7, board_26(D), cols_24(D), queryRabbit_11(D), queryFox_12(D), c_13(D), rabbitCumulativeSumsM_14(D), foxCumulativeSumsM_15(D));
+./Misc/Tree.c:140:6: missed: statement clobbers memory: __builtin_GOMP_taskgroup_end ();
+./Misc/Tree.c:159:9: missed: not vectorized: vectorization is not profitable.
+./Misc/Tree.c:159:9: missed: not vectorized: vectorization is not profitable.
+./Misc/Tree.c:159:9: missed: not vectorized: vectorization is not profitable.
+./Misc/Tree.c:159:9: missed: not vectorized: vectorization is not profitable.
+./Misc/Tree.c:159:9: missed: not vectorized: vectorization is not profitable.
+./Misc/Tree.c:159:9: missed: not vectorized: vectorization is not profitable.
+./Misc/Tree.c:159:9: missed: not vectorized: vectorization is not profitable.
+./Misc/Tree.c:159:9: missed: not vectorized: vectorization is not profitable.
+./Misc/Tree.c:159:9: missed: not vectorized: vectorization is not profitable.
+./Misc/Tree.c:161:5: missed: statement clobbers memory: initPrivate (_11, board_9, cols_8, queryRabbit_7, queryFox_6, c_5, rabbitCumulativeSumsM_4, foxCumulativeSumsM_3);
+./Misc/Tree.c:479:56: missed: not vectorized: statement is an unsupported bitfield access _1 = root_10(D)->creationAxis;
+./Misc/Tree.c:478:18: missed: statement clobbers memory: cutOpt = selectCutBalancedEntropy (_4, _3, _2, queryRabbit_11(D), queryFox_12(D), c_13(D), rabbitCumulativeSumsM_14(D), foxCumulativeSumsM_15(D)); [return slot optimization]
+./Misc/Tree.c:484:3: missed: statement clobbers memory: splitBST.isra (root_10(D), &cutOpt.value.fst, MEM[(struct SizeTPair *)&cutOpt + 24B]);
+./Misc/Tree.c:468:6: missed: statement clobbers memory: __builtin_GOMP_taskgroup_start ();
+./Misc/Tree.c:468:6: missed: statement clobbers memory: __builtin_GOMP_task (splitEntropy._omp_fn.0, &.omp_data_o.6, 0B, 64, 8, 1, 0, 0B, 0, 0B);
+./Misc/Tree.c:494:5: missed: statement clobbers memory: splitEntropy (_7, board_26(D), cols_24(D), queryRabbit_11(D), queryFox_12(D), c_13(D), rabbitCumulativeSumsM_14(D), foxCumulativeSumsM_15(D));
+./Misc/Tree.c:468:6: missed: statement clobbers memory: __builtin_GOMP_taskgroup_end ();
+./Misc/Tree.c:488:9: missed: not vectorized: vectorization is not profitable.
+./Misc/Tree.c:488:9: missed: not vectorized: vectorization is not profitable.
+./Misc/Tree.c:488:9: missed: not vectorized: vectorization is not profitable.
+./Misc/Tree.c:488:9: missed: not vectorized: vectorization is not profitable.
+./Misc/Tree.c:488:9: missed: not vectorized: vectorization is not profitable.
+./Misc/Tree.c:488:9: missed: not vectorized: vectorization is not profitable.
+./Misc/Tree.c:488:9: missed: not vectorized: vectorization is not profitable.
+./Misc/Tree.c:488:9: missed: not vectorized: vectorization is not profitable.
+./Misc/Tree.c:488:9: missed: not vectorized: vectorization is not profitable.
+./Misc/Tree.c:491:7: missed: statement clobbers memory: splitEntropy (_11, board_9, cols_8, queryRabbit_7, queryFox_6, c_5, rabbitCumulativeSumsM_4, foxCumulativeSumsM_3);
+./Misc/Tree.c:506:15: missed: failed: bit offset alignment.
+./Misc/Tree.c:506:15: missed: not vectorized: statement is an unsupported bitfield access _2 = *root_1(D).tag;
+./Misc/Tree.c:514:13: missed: statement clobbers memory: _20 = getRabbitCount (c_5(D), rabbitCumulativeSumsM_6(D), _15, _14, _13, _12);
+./Misc/Tree.c:270:3: missed: statement clobbers memory: freeBST (_21);
+./Misc/Tree.c:271:3: missed: statement clobbers memory: freeBST (_24);
+./Misc/Tree.c:273:13: missed: failed: bit offset alignment.
+./Misc/Tree.c:273:13: missed: not vectorized: statement is an unsupported bitfield access *root_1(D).tag = 0;
+./Misc/Tree.c:508:5: missed: statement clobbers memory: splitEntropy (root_1(D), board_3(D), cols_4(D), getRabbitCount, getFoxCount, c_5(D), rabbitCumulativeSumsM_6(D), foxCumulativeSumsM_7(D));
+./Misc/Tree.c:186:9: missed: statement clobbers memory: _12 = __builtin_GOMP_single_start ();
+./Misc/Tree.c:189:12: missed: statement clobbers memory: _15 = initPrivate (_13, board_9, maxSize_10, queryRabbit_8, queryFox_7, c_6, rabbitCumulativeSumsM_5, foxCumulativeSumsM_4);
+./Misc/Misc.h:23:3: missed: couldn't vectorize loop
+/usr/lib/gcc/x86_64-pc-linux-gnu/16/include/emmintrin.h:737:8: missed: not vectorized: no vectype for stmt: MEM[(__m128i * {ref-all})_12] = { 2314885530818453536, 2314885530818453536 };
+ scalar_type: __m128i
+/usr/lib/gcc/x86_64-pc-linux-gnu/16/include/avxintrin.h:867:8: missed: statement clobbers memory: __builtin_memset (dest_3(D), 32, _35);
+./Misc/Misc.h:29:5: missed: statement clobbers memory: memset (_17, 32, _15);
+./Misc/Misc.h:100:3: missed: couldn't vectorize loop
+/usr/lib/gcc/x86_64-pc-linux-gnu/16/include/emmintrin.h:737:8: missed: not vectorized: no vectype for stmt: MEM[(__m128i * {ref-all})_14] = { 0, 0 };
+ scalar_type: __m128i
+/usr/lib/gcc/x86_64-pc-linux-gnu/16/include/avxintrin.h:867:8: missed: statement clobbers memory: __builtin_memset (dest_5(D), 0, _39);
+./Misc/Misc.h:105:5: missed: statement clobbers memory: memset (_21, 0, _18);
+./Misc/Vector.h:67:14: missed: couldn't vectorize loop
+./Misc/Vector.h:67:14: missed: not vectorized: unsupported control flow in loop.
+./Misc/Vector.h:62:42: missed: couldn't vectorize loop
+./Misc/Vector.h:63:32: missed: not vectorized: more than one data ref in stmt: *_20 = *_206;
+./Misc/Vector.h:29:19: missed: statement clobbers memory: data_74 = realloc (pretmp_207, _72);
+./Misc/Vector.h:63:32: missed: not vectorized: more than one data ref in stmt: *_20 = *_206;
+./Misc/Vector.h:29:19: missed: statement clobbers memory: data_85 = realloc (prephitmp_198, _83);
+./Misc/Vector.h:84:5: missed: statement clobbers memory: free (prephitmp_204);
+./Misc/Vector.h:85:5: missed: statement clobbers memory: free (rhs_35(D));
+./Misc/Vector.h:31:7: missed: statement clobbers memory: __builtin_puts (&"OOM when realloc,aborting..."[0]);
+./Misc/Vector.h:32:7: missed: statement clobbers memory: abort ();
+./Misc/Vector.h:38:23: missed: statement clobbers memory: __builtin_GOMP_parallel (mergeVectors._omp_fn.1, &.omp_data_o.59, 0, 0);
+./Misc/Vector.h:84:5: missed: statement clobbers memory: free (_68);
+./Misc/Vector.h:85:5: missed: statement clobbers memory: free (lhs_34(D));
+./Misc/Vector.h:38:23: missed: statement clobbers memory: __builtin_GOMP_parallel (mergeVectors._omp_fn.0, &.omp_data_o.58, 0, 0);
+./Misc/Vector.h:84:5: missed: statement clobbers memory: free (_63);
+./Misc/Vector.h:85:5: missed: statement clobbers memory: free (rhs_35(D));
+./Misc/Vector.h:54:9: missed: not vectorized: vectorization is not profitable.
+./Misc/Vector.h:47:9: missed: not vectorized: vectorization is not profitable.
+./Misc/Vector.h:38:23: missed: not vectorized: vectorization is not profitable.
+./main.c:304:46: missed: couldn't vectorize loop
+./main.c:304:46: missed: not vectorized: unsupported control flow in loop.
+./main.c:306:5: missed: couldn't vectorize loop
+./main.c:306:5: missed: not vectorized: unsupported control flow in loop.
+./Misc/Vector.h:29:19: missed: statement clobbers memory: data_184 = realloc (pretmp_314, _182);
+./Misc/Vector.h:29:19: missed: statement clobbers memory: data_173 = realloc (pretmp_314, _171);
+./Misc/Vector.h:31:7: missed: statement clobbers memory: __builtin_puts (&"OOM when realloc,aborting..."[0]);
+./Misc/Vector.h:32:7: missed: statement clobbers memory: abort ();
+./Misc/Vector.h:36:26: missed: not vectorized: vectorization is not profitable.
+./Misc/Vector.h:36:26: missed: not vectorized: vectorization is not profitable.
+./Misc/Vector.h:36:26: missed: not vectorized: vectorization is not profitable.
+./Misc/Vector.h:36:26: missed: not vectorized: vectorization is not profitable.
+./Misc/Vector.h:36:26: missed: not vectorized: vectorization is not profitable.
+./Misc/Vector.h:36:26: missed: not vectorized: vectorization is not profitable.
+./Misc/Vector.h:36:26: missed: not vectorized: vectorization is not profitable.
+./Misc/Vector.h:36:26: missed: not vectorized: vectorization is not profitable.
+./Misc/Vector.h:36:26: missed: not vectorized: vectorization is not profitable.
+./Misc/Vector.h:36:26: missed: not vectorized: vectorization is not profitable.
+./Misc/Vector.h:36:26: missed: not vectorized: vectorization is not profitable.
+./main.c:343:46: missed: couldn't vectorize loop
+./main.c:343:46: missed: not vectorized: unsupported control flow in loop.
+./main.c:345:5: missed: couldn't vectorize loop
+./main.c:345:5: missed: not vectorized: unsupported control flow in loop.
+./Misc/Vector.h:29:19: missed: statement clobbers memory: data_145 = realloc (pretmp_287, _143);
+./Misc/Vector.h:36:26: missed: not vectorized: more than one data ref in stmt: *_150 = D.7139;
+./Misc/Vector.h:29:19: missed: statement clobbers memory: data_134 = realloc (pretmp_287, _132);
+./Misc/Vector.h:36:26: missed: not vectorized: more than one data ref in stmt: *_139 = D.7141;
+./Misc/Vector.h:29:19: missed: statement clobbers memory: data_123 = realloc (prephitmp_266, _121);
+./Misc/Vector.h:36:26: missed: not vectorized: more than one data ref in stmt: *_128 = D.7140;
+./Misc/Vector.h:31:7: missed: statement clobbers memory: __builtin_puts (&"OOM when realloc,aborting..."[0]);
+./Misc/Vector.h:32:7: missed: statement clobbers memory: abort ();
+./Misc/Vector.h:36:26: missed: not vectorized: vectorization is not profitable.
+./Misc/Vector.h:36:26: missed: not vectorized: vectorization is not profitable.
+./Misc/Vector.h:36:26: missed: not vectorized: vectorization is not profitable.
+./Misc/Vector.h:36:26: missed: not vectorized: vectorization is not profitable.
+./Misc/Vector.h:36:26: missed: not vectorized: vectorization is not profitable.
+./Misc/Vector.h:36:26: missed: not vectorized: vectorization is not profitable.
+./Misc/Vector.h:36:26: missed: not vectorized: vectorization is not profitable.
+./Misc/Vector.h:36:26: missed: not vectorized: vectorization is not profitable.
+./Misc/Vector.h:36:26: missed: not vectorized: vectorization is not profitable.
+./main.c:563:28: missed: couldn't vectorize loop
+./main.c:563:28: missed: not vectorized: unsupported control flow in loop.
+./main.c:537:28: missed: couldn't vectorize loop
+./main.c:537:28: missed: not vectorized: unsupported control flow in loop.
+./main.c:584:15: missed: failed: bit offset alignment.
+./main.c:584:15: missed: not vectorized: statement is an unsupported bitfield access _1 = *root_18(D).tag;
+./main.c:580:1: missed: statement clobbers memory: __builtin_GOMP_taskgroup_start ();
+./main.c:580:1: missed: statement clobbers memory: __builtin_GOMP_task (updateRabbitStateEntry._omp_fn.0, &.omp_data_o.50, 0B, 24, 8, 1, 0, 0B, 0, 0B);
+./main.c:599:16: missed: statement clobbers memory: movesRhs_27 = updateRabbitStateEntry (_7, game_20(D));
+./main.c:580:1: missed: statement clobbers memory: __builtin_GOMP_taskgroup_end ();
+./main.c:602:16: missed: statement clobbers memory: _31 = mergeVectors (_29, movesRhs_27);
+./Misc/Vector.h:76:17: missed: statement clobbers memory: vec_145 = calloc (1, 24);
+./Misc/Vector.h:79:15: missed: statement clobbers memory: _146 = calloc (8, 24);
+./Misc/Vector.h:29:19: missed: statement clobbers memory: data_152 = realloc (prephitmp_198, _150);
+./Misc/Vector.h:84:5: missed: statement clobbers memory: free (_167);
+./Misc/Vector.h:85:5: missed: statement clobbers memory: free (prephitmp_178);
+./main.c:609:5: missed: statement clobbers memory: updateBST.constprop (root_18(D), _12, _11, _11, _9, _8);
+./Misc/Vector.h:76:17: missed: statement clobbers memory: vec_95 = calloc (1, 24);
+./Misc/Vector.h:79:15: missed: statement clobbers memory: _96 = calloc (8, 24);
+./Misc/Vector.h:29:19: missed: statement clobbers memory: data_102 = realloc (prephitmp_262, _100);
+./Misc/Vector.h:31:7: missed: statement clobbers memory: __builtin_puts (&"OOM when realloc,aborting..."[0]);
+./Misc/Vector.h:32:7: missed: statement clobbers memory: abort ();
+./main.c:588:5: missed: statement clobbers memory: updateBST.constprop (root_18(D), prephitmp_271, prephitmp_269, prephitmp_269, _3, _2);
+./main.c:596:9: missed: not vectorized: vectorization is not profitable.
+./main.c:597:16: missed: statement clobbers memory: _8 = updateRabbitStateEntry (_5, game_3);
+./main.c:485:34: missed: couldn't vectorize loop
+./main.c:485:34: missed: not vectorized: unsupported control flow in loop.
+./main.c:432:34: missed: couldn't vectorize loop
+./main.c:432:34: missed: not vectorized: unsupported control flow in loop.
+./main.c:620:15: missed: failed: bit offset alignment.
+./main.c:620:15: missed: not vectorized: statement is an unsupported bitfield access _1 = *root_18(D).tag;
+./main.c:616:1: missed: statement clobbers memory: __builtin_GOMP_taskgroup_start ();
+./main.c:616:1: missed: statement clobbers memory: __builtin_GOMP_task (updateFoxStateEntry._omp_fn.0, &.omp_data_o.72, 0B, 24, 8, 1, 0, 0B, 0, 0B);
+./main.c:634:16: missed: statement clobbers memory: movesRhs_27 = updateFoxStateEntry (_7, game_20(D));
+./main.c:616:1: missed: statement clobbers memory: __builtin_GOMP_taskgroup_end ();
+./main.c:637:16: missed: statement clobbers memory: _31 = mergeVectors (_29, movesRhs_27);
+./Misc/Vector.h:76:17: missed: statement clobbers memory: vec_188 = calloc (1, 24);
+./Misc/Vector.h:79:15: missed: statement clobbers memory: _189 = calloc (8, 24);
+./Misc/Vector.h:29:19: missed: statement clobbers memory: data_195 = realloc (prephitmp_285, _193);
+./Misc/Vector.h:84:5: missed: statement clobbers memory: free (_217);
+./Misc/Vector.h:85:5: missed: statement clobbers memory: free (prephitmp_266);
+./main.c:644:5: missed: statement clobbers memory: updateBST.constprop (root_18(D), _12, _11, _11, _9, _8);
+./Misc/Vector.h:76:17: missed: statement clobbers memory: vec_113 = calloc (1, 24);
+./Misc/Vector.h:79:15: missed: statement clobbers memory: _114 = calloc (8, 24);
+./Misc/Vector.h:29:19: missed: statement clobbers memory: data_120 = realloc (prephitmp_250, _118);
+./Misc/Vector.h:31:7: missed: statement clobbers memory: __builtin_puts (&"OOM when realloc,aborting..."[0]);
+./Misc/Vector.h:32:7: missed: statement clobbers memory: abort ();
+./main.c:623:5: missed: statement clobbers memory: updateBST.constprop (root_18(D), prephitmp_341, prephitmp_339, prephitmp_339, _3, _2);
+./main.c:631:9: missed: not vectorized: vectorization is not profitable.
+./main.c:632:16: missed: statement clobbers memory: _8 = updateFoxStateEntry (_5, game_3);
+./main.c:673:1: missed: statement clobbers memory: __builtin_GOMP_taskgroup_start ();
+./main.c:673:1: missed: statement clobbers memory: __builtin_GOMP_task (calculateRabbitStateEntry._omp_fn.0, &.omp_data_o.42, 0B, 24, 8, 1, 0, 0B, 0, 0B);
+./main.c:677:15: missed: failed: bit offset alignment.
+./main.c:677:15: missed: not vectorized: statement is an unsupported bitfield access _15 = MEM[(struct BST *)_4].tag;
+./main.c:673:1: missed: statement clobbers memory: __builtin_GOMP_taskgroup_start ();
+./main.c:673:1: missed: statement clobbers memory: __builtin_GOMP_task (calculateRabbitStateEntry._omp_fn.0, &.omp_data_o.42, 0B, 24, 8, 1, 0, 0B, 0, 0B);
+./main.c:677:15: missed: failed: bit offset alignment.
+./main.c:677:15: missed: not vectorized: statement is an unsupported bitfield access _17 = MEM[(struct BST *)_16].tag;
+./main.c:673:1: missed: statement clobbers memory: __builtin_GOMP_taskgroup_start ();
+./main.c:673:1: missed: statement clobbers memory: __builtin_GOMP_task (calculateRabbitStateEntry._omp_fn.0, &.omp_data_o.42, 0B, 24, 8, 1, 0, 0B, 0, 0B);
+./main.c:677:15: missed: failed: bit offset alignment.
+./main.c:677:15: missed: not vectorized: statement is an unsupported bitfield access _19 = MEM[(struct BST *)_18].tag;
+./main.c:673:1: missed: statement clobbers memory: calculateRabbitStateEntry.part.1 (_18, game_1(D), gen_2(D));
+./main.c:679:5: missed: statement clobbers memory: calculateRabbitState (_18, game_1(D), gen_2(D));
+./main.c:673:1: missed: statement clobbers memory: __builtin_GOMP_taskgroup_end ();
+./main.c:690:9: missed: statement clobbers memory: __builtin_GOMP_taskwait ();
+./main.c:679:5: missed: statement clobbers memory: calculateRabbitState (_16, game_1(D), gen_2(D));
+./main.c:673:1: missed: statement clobbers memory: __builtin_GOMP_taskgroup_end ();
+./main.c:690:9: missed: statement clobbers memory: __builtin_GOMP_taskwait ();
+./main.c:679:5: missed: statement clobbers memory: calculateRabbitState (_4, game_1(D), gen_2(D));
+./main.c:673:1: missed: statement clobbers memory: __builtin_GOMP_taskgroup_end ();
+./main.c:690:9: missed: statement clobbers memory: __builtin_GOMP_taskwait ();
+./main.c:677:15: missed: failed: bit offset alignment.
+./main.c:677:15: missed: not vectorized: statement is an unsupported bitfield access _9 = MEM[(struct BST *)_6].tag;
+./main.c:685:9: missed: statement clobbers memory: __builtin_GOMP_taskgroup_start ();
+./main.c:685:9: missed: statement clobbers memory: __builtin_GOMP_task (calculateRabbitStateEntry._omp_fn.0, &.omp_data_o.42, 0B, 24, 8, 1, 0, 0B, 0, 0B);
+./main.c:677:15: missed: failed: bit offset alignment.
+./main.c:677:15: missed: not vectorized: statement is an unsupported bitfield access _11 = MEM[(struct BST *)_10].tag;
+./main.c:685:9: missed: statement clobbers memory: calculateRabbitStateEntry.part.1 (_10, game_3, gen_4);
+./main.c:679:5: missed: statement clobbers memory: calculateRabbitState (_10, game_3, gen_4);
+./main.c:685:9: missed: statement clobbers memory: __builtin_GOMP_taskgroup_end ();
+./main.c:690:9: missed: statement clobbers memory: __builtin_GOMP_taskwait ();
+./main.c:679:5: missed: statement clobbers memory: calculateRabbitState (_6, game_3, gen_4);
+./main.c:650:20: missed: statement clobbers memory: __builtin_GOMP_taskgroup_start ();
+./main.c:650:20: missed: statement clobbers memory: __builtin_GOMP_task (calculateFoxStateEntry._omp_fn.0, &.omp_data_o.65, 0B, 24, 8, 1, 0, 0B, 0, 0B);
+./main.c:654:15: missed: failed: bit offset alignment.
+./main.c:654:15: missed: not vectorized: statement is an unsupported bitfield access _15 = MEM[(struct BST *)_4].tag;
+./main.c:650:20: missed: statement clobbers memory: __builtin_GOMP_taskgroup_start ();
+./main.c:650:20: missed: statement clobbers memory: __builtin_GOMP_task (calculateFoxStateEntry._omp_fn.0, &.omp_data_o.65, 0B, 24, 8, 1, 0, 0B, 0, 0B);
+./main.c:654:15: missed: failed: bit offset alignment.
+./main.c:654:15: missed: not vectorized: statement is an unsupported bitfield access _17 = MEM[(struct BST *)_16].tag;
+./main.c:650:20: missed: statement clobbers memory: __builtin_GOMP_taskgroup_start ();
+./main.c:650:20: missed: statement clobbers memory: __builtin_GOMP_task (calculateFoxStateEntry._omp_fn.0, &.omp_data_o.65, 0B, 24, 8, 1, 0, 0B, 0, 0B);
+./main.c:654:15: missed: failed: bit offset alignment.
+./main.c:654:15: missed: not vectorized: statement is an unsupported bitfield access _19 = MEM[(struct BST *)_18].tag;
+./main.c:650:20: missed: statement clobbers memory: calculateFoxStateEntry.part.1 (_18, game_1(D), gen_2(D));
+./main.c:656:5: missed: statement clobbers memory: calculateFoxState (_18, game_1(D), gen_2(D));
+./main.c:650:20: missed: statement clobbers memory: __builtin_GOMP_taskgroup_end ();
+./main.c:667:9: missed: statement clobbers memory: __builtin_GOMP_taskwait ();
+./main.c:656:5: missed: statement clobbers memory: calculateFoxState (_16, game_1(D), gen_2(D));
+./main.c:650:20: missed: statement clobbers memory: __builtin_GOMP_taskgroup_end ();
+./main.c:667:9: missed: statement clobbers memory: __builtin_GOMP_taskwait ();
+./main.c:656:5: missed: statement clobbers memory: calculateFoxState (_4, game_1(D), gen_2(D));
+./main.c:650:20: missed: statement clobbers memory: __builtin_GOMP_taskgroup_end ();
+./main.c:667:9: missed: statement clobbers memory: __builtin_GOMP_taskwait ();
+./main.c:654:15: missed: failed: bit offset alignment.
+./main.c:654:15: missed: not vectorized: statement is an unsupported bitfield access _9 = MEM[(struct BST *)_6].tag;
+./main.c:662:9: missed: statement clobbers memory: __builtin_GOMP_taskgroup_start ();
+./main.c:662:9: missed: statement clobbers memory: __builtin_GOMP_task (calculateFoxStateEntry._omp_fn.0, &.omp_data_o.65, 0B, 24, 8, 1, 0, 0B, 0, 0B);
+./main.c:654:15: missed: failed: bit offset alignment.
+./main.c:654:15: missed: not vectorized: statement is an unsupported bitfield access _11 = MEM[(struct BST *)_10].tag;
+./main.c:662:9: missed: statement clobbers memory: calculateFoxStateEntry.part.1 (_10, game_3, gen_4);
+./main.c:656:5: missed: statement clobbers memory: calculateFoxState (_10, game_3, gen_4);
+./main.c:662:9: missed: statement clobbers memory: __builtin_GOMP_taskgroup_end ();
+./main.c:667:9: missed: statement clobbers memory: __builtin_GOMP_taskwait ();
+./main.c:656:5: missed: statement clobbers memory: calculateFoxState (_6, game_3, gen_4);
+./main.c:928:30: missed: couldn't vectorize loop
+./main.c:928:30: missed: not vectorized: loop nest containing two or more consecutive inner loops cannot be vectorized
+./Misc/Misc.h:100:3: missed: couldn't vectorize loop
+/usr/lib/gcc/x86_64-pc-linux-gnu/16/include/emmintrin.h:737:8: missed: not vectorized: no vectype for stmt: MEM[(__m128i * {ref-all})_182] = { 0, 0 };
+ scalar_type: __m128i
+./Misc/Misc.h:100:3: missed: couldn't vectorize loop
+/usr/lib/gcc/x86_64-pc-linux-gnu/16/include/emmintrin.h:737:8: missed: not vectorized: no vectype for stmt: MEM[(__m128i * {ref-all})_201] = { 0, 0 };
+ scalar_type: __m128i
+./Misc/Misc.h:23:3: missed: couldn't vectorize loop
+/usr/lib/gcc/x86_64-pc-linux-gnu/16/include/emmintrin.h:737:8: missed: not vectorized: no vectype for stmt: MEM[(__m128i * {ref-all})_218] = { 2314885530818453536, 2314885530818453536 };
+ scalar_type: __m128i
+./Misc/Misc.h:150:3: missed: couldn't vectorize loop
+/usr/lib/gcc/x86_64-pc-linux-gnu/16/include/emmintrin.h:701:10: missed: not vectorized: no vectype for stmt: _100 = MEM[(const __m128i * {ref-all})_99];
+ scalar_type: const __m128i
+./Misc/Misc.h:142:3: missed: couldn't vectorize loop
+/usr/lib/gcc/x86_64-pc-linux-gnu/16/include/avxintrin.h:861:10: missed: not vectorized: no vectype for stmt: _91 = MEM[(const __m256i * {ref-all})_90];
+ scalar_type: const __m256i
+./Misc/Misc.h:150:3: missed: couldn't vectorize loop
+/usr/lib/gcc/x86_64-pc-linux-gnu/16/include/emmintrin.h:701:10: missed: not vectorized: no vectype for stmt: _124 = MEM[(const __m128i * {ref-all})_123];
+ scalar_type: const __m128i
+./Misc/Misc.h:142:3: missed: couldn't vectorize loop
+/usr/lib/gcc/x86_64-pc-linux-gnu/16/include/avxintrin.h:861:10: missed: not vectorized: no vectype for stmt: _115 = MEM[(const __m256i * {ref-all})_114];
+ scalar_type: const __m256i
+./Misc/Misc.h:72:3: missed: couldn't vectorize loop
+/usr/lib/gcc/x86_64-pc-linux-gnu/16/include/emmintrin.h:701:10: missed: not vectorized: no vectype for stmt: _146 = MEM[(const __m128i * {ref-all})_145];
+ scalar_type: const __m128i
+./Misc/Misc.h:64:3: missed: couldn't vectorize loop
+/usr/lib/gcc/x86_64-pc-linux-gnu/16/include/avxintrin.h:861:10: missed: not vectorized: no vectype for stmt: _138 = MEM[(const __m256i * {ref-all})_137];
+ scalar_type: const __m256i
+./main.c:925:9: missed: statement clobbers memory: _8 = __builtin_GOMP_single_start ();
+./main.c:83:3: missed: statement clobbers memory: _updateEntityCumulativeSums.isra (_80, _81, _82, _57, 70);
+./main.c:86:3: missed: statement clobbers memory: _updateEntityCumulativeSums.isra (_77, _78, _79, _56, 82);
+./main.c:677:15: missed: failed: bit offset alignment.
+./main.c:677:15: missed: not vectorized: statement is an unsupported bitfield access _83 = *bst_6.tag;
+./main.c:925:9: missed: statement clobbers memory: __builtin_GOMP_taskgroup_start ();
+./main.c:925:9: missed: statement clobbers memory: __builtin_GOMP_task (calculateRabbitStateEntry._omp_fn.0, &.omp_data_o.42, 0B, 24, 8, 1, 0, 0B, 0, 0B);
+./main.c:677:15: missed: failed: bit offset alignment.
+./main.c:677:15: missed: not vectorized: statement is an unsupported bitfield access _85 = MEM[(struct BST *)_84].tag;
+./main.c:925:9: missed: statement clobbers memory: calculateRabbitStateEntry.part.1 (_84, _12, gen_307);
+./main.c:679:5: missed: statement clobbers memory: calculateRabbitState (_84, _12, gen_307);
+./main.c:925:9: missed: statement clobbers memory: __builtin_GOMP_taskgroup_end ();
+./main.c:690:9: missed: statement clobbers memory: __builtin_GOMP_taskwait ();
+./main.c:679:5: missed: statement clobbers memory: calculateRabbitState (bst_6, _12, gen_307);
+./main.c:934:21: missed: statement clobbers memory: vec_16 = updateRabbitStateEntry (bst_6, _14);
+./Misc/Vector.h:84:5: missed: statement clobbers memory: free (_86);
+./Misc/Vector.h:85:5: missed: statement clobbers memory: free (vec_16);
+./Misc/Misc.h:80:5: missed: statement clobbers memory: memcpy (_154, _153, _152);
+./Misc/Misc.h:81:5: missed: statement clobbers memory: memset (_153, 32, _152);
+./Misc/Misc.h:158:5: missed: statement clobbers memory: memcpy (_134, _133, _131);
+./Misc/Misc.h:159:5: missed: statement clobbers memory: memset (_133, 0, _131);
+./Misc/Misc.h:158:5: missed: statement clobbers memory: memcpy (_110, _109, _107);
+./Misc/Misc.h:159:5: missed: statement clobbers memory: memset (_109, 0, _107);
+./main.c:654:15: missed: failed: bit offset alignment.
+./main.c:654:15: missed: not vectorized: statement is an unsupported bitfield access _87 = *bst_6.tag;
+./main.c:925:9: missed: statement clobbers memory: __builtin_GOMP_taskgroup_start ();
+./main.c:925:9: missed: statement clobbers memory: __builtin_GOMP_task (calculateFoxStateEntry._omp_fn.0, &.omp_data_o.65, 0B, 24, 8, 1, 0, 0B, 0, 0B);
+./main.c:654:15: missed: failed: bit offset alignment.
+./main.c:654:15: missed: not vectorized: statement is an unsupported bitfield access _157 = MEM[(struct BST *)_156].tag;
+./main.c:925:9: missed: statement clobbers memory: calculateFoxStateEntry.part.1 (_156, _47, gen_307);
+./main.c:656:5: missed: statement clobbers memory: calculateFoxState (_156, _47, gen_307);
+./main.c:925:9: missed: statement clobbers memory: __builtin_GOMP_taskgroup_end ();
+./main.c:667:9: missed: statement clobbers memory: __builtin_GOMP_taskwait ();
+./main.c:656:5: missed: statement clobbers memory: calculateFoxState (bst_6, _47, gen_307);
+./main.c:945:13: missed: statement clobbers memory: vec_51 = updateFoxStateEntry (bst_6, _49);
+./Misc/Vector.h:84:5: missed: statement clobbers memory: free (_158);
+./Misc/Vector.h:85:5: missed: statement clobbers memory: free (vec_51);
+/usr/lib/gcc/x86_64-pc-linux-gnu/16/include/avxintrin.h:867:8: missed: statement clobbers memory: __builtin_memset (_159, 32, _103);
+./Misc/Misc.h:29:5: missed: statement clobbers memory: memset (prephitmp_391, 32, prephitmp_389);
+/usr/lib/gcc/x86_64-pc-linux-gnu/16/include/avxintrin.h:867:8: missed: statement clobbers memory: __builtin_memset (_161, 0, _372);
+./Misc/Misc.h:105:5: missed: statement clobbers memory: memset (prephitmp_404, 0, _205);
+/usr/lib/gcc/x86_64-pc-linux-gnu/16/include/avxintrin.h:867:8: missed: statement clobbers memory: __builtin_memset (_163, 0, _358);
+./Misc/Misc.h:105:5: missed: statement clobbers memory: memset (_189, 0, _186);
+./main.c:925:9: missed: statement clobbers memory: __builtin_GOMP_barrier ();
+./main.c:959:28: missed: couldn't vectorize loop
+./main.c:961:8: missed: not vectorized: complicated access pattern.
+./main.c:894:24: missed: couldn't vectorize loop
+./main.c:894:24: missed: not vectorized: unsupported control flow in loop.
+./main.c:837:34: missed: statement clobbers memory: _137 = __builtin_stack_save ();
+./main.c:839:9: missed: statement clobbers memory: _1 = time (0B);
+./main.c:839:3: missed: statement clobbers memory: srand (_2);
+./main.c:843:7: missed: statement clobbers memory: _4 = fscanf (_3, "%hu %hu %hu %zu %hu %hu %zu", &game.genProcRabbits, &game.genProcFoxes, &game.genFoodFoxes, &game.nGen, &game.r, &game.c, &n);
+./main.c:852:27: missed: statement clobbers memory: boardM.2_144 = __builtin_alloca_with_align (_9, 256);
+./main.c:853:27: missed: statement clobbers memory: swapM.3_146 = __builtin_alloca_with_align (_9, 256);
+./main.c:856:28: missed: statement clobbers memory: procArrM.4_148 = __builtin_alloca_with_align (_10, 256);
+./main.c:857:28: missed: statement clobbers memory: procSwapM.5_150 = __builtin_alloca_with_align (_10, 256);
+./main.c:860:28: missed: statement clobbers memory: hungerArrM.6_152 = __builtin_alloca_with_align (_10, 256);
+./main.c:861:28: missed: statement clobbers memory: hungerSwapM.7_154 = __builtin_alloca_with_align (_10, 256);
+./main.c:863:29: missed: statement clobbers memory: foxCumulativeSumsM.8_157 = __builtin_alloca_with_align (_14, 256);
+./main.c:865:29: missed: statement clobbers memory: rabbitCumulativeSumsM.9_159 = __builtin_alloca_with_align (_14, 256);
+./main.c:876:3: missed: statement clobbers memory: simdMemsetChar.constprop (boardM.2_144, _9);
+./main.c:877:3: missed: statement clobbers memory: simdMemsetChar.constprop (swapM.3_146, _9);
+./main.c:879:3: missed: statement clobbers memory: simdMemsetShort.constprop (procArrM.4_148, _9);
+./main.c:880:3: missed: statement clobbers memory: simdMemsetShort.constprop (procSwapM.5_150, _9);
+./main.c:882:3: missed: statement clobbers memory: simdMemsetShort.constprop (hungerArrM.6_152, _9);
+./main.c:883:3: missed: statement clobbers memory: simdMemsetShort.constprop (hungerSwapM.7_154, _9);
+./main.c:887:3: missed: statement clobbers memory: memset (foxCumulativeSumsM.8_157, 0, _14);
+./main.c:891:3: missed: statement clobbers memory: memset (rabbitCumulativeSumsM.9_159, 0, _14);
+./main.c:897:9: missed: statement clobbers memory: _71 = fscanf (_70, "%s %zu %zu", &buf, &x, &y);
+./main.c:901:10: missed: statement clobbers memory: _72 = strcmp (&buf, "ROCK");
+./main.c:903:17: missed: statement clobbers memory: _81 = strcmp (&buf, "FOX");
+./main.c:906:17: missed: statement clobbers memory: _99 = strcmp (&buf, "RABBIT");
+./main.c:909:7: missed: statement clobbers memory: __builtin_puts (&"Not a valid option"[0]);
+./Misc/Tree.c:178:23: missed: statement clobbers memory: root_265 = calloc (1, 56);
+./Misc/Vector.h:76:17: missed: statement clobbers memory: vec_269 = calloc (1, 24);
+./Misc/Vector.h:79:15: missed: statement clobbers memory: _270 = calloc (4, 24);
+./Misc/Tree.c:185:22: missed: not vectorized: statement is an unsupported bitfield access root_265->creationAxis = 1;
+./main.c:837:5: missed: statement clobbers memory: __builtin_GOMP_parallel (init._omp_fn.0, &.omp_data_o.4, 0, 0);
+./main.c:923:28: missed: statement clobbers memory: startTime_179 = omp_get_wtime ();
+./main.c:837:5: missed: statement clobbers memory: __builtin_GOMP_parallel (main._omp_fn.0, &.omp_data_o.24, 0, 0);
+./main.c:957:26: missed: statement clobbers memory: endTime_185 = omp_get_wtime ();
+./main.c:962:3: missed: statement clobbers memory: freeBST (root_268);
+./main.c:987:3: missed: statement clobbers memory: printf ("Execution time: %f seconds\n", _125);
+./main.c:898:7: missed: statement clobbers memory: __builtin_puts (&"Unable to read values of game"[0]);
+./main.c:846:5: missed: statement clobbers memory: __builtin_puts (&"Unable to read initial values"[0]);
+./main.c:837:5: missed: statement clobbers memory: __builtin_stack_restore (_137);
+./main.c:867:15: missed: not vectorized: vectorization is not profitable.
+./Misc/Tree.c:182:23: missed: not vectorized: vectorization is not profitable.
+make: Leaving directory '/home/santos/code/Paralel-Computing-Project-/ex2/par1/src'

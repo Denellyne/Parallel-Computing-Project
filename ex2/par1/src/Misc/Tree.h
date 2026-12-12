@@ -88,12 +88,12 @@ typedef struct BST {
     Vector *vec;
   };
 
-  CutAxis creationAxis : 1;
-  TypeTree tag : 1;
+  CutAxis creationAxis;
+  TypeTree tag;
 } BST;
 
 typedef struct _Maybe {
-  unsigned short hasValue : 1;
+  unsigned short hasValue;
   SizeTPairPair value;
 } Maybe;
 
@@ -138,10 +138,6 @@ void splitBST(BST *restrict root, SizeTPair *restrict const fstCoord,
               SizeTPair *restrict const sndCoord);
 
 void printBST(BST *root);
-
-size_t min(const size_t x, const size_t y);
-
-size_t max(const size_t x, const size_t y);
 
 size_t calculateEntropy(const size_t, const size_t);
 

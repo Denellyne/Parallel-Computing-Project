@@ -26,12 +26,11 @@ static inline void addNode(Vector *restrict const vec, const Entry entry) {
 
   if (vec->size == vec->capacity) {
     vec->capacity <<= 1;
-    Entry *data = realloc(vec->data, vec->capacity * sizeof(Entry));
-    if (!data) {
-      printf("OOM when realloc,aborting...\n");
-      abort();
-    }
-    vec->data = data;
+    vec->data = realloc(vec->data, vec->capacity * sizeof(Entry));
+    // if (!data) {
+    //   printf("OOM when realloc,aborting...\n");
+    //   abort();
+    // }
   }
   vec->data[vec->size++] = entry;
 }
@@ -44,28 +43,42 @@ static inline Vector *mergeVectors(Vector *restrict const lhs,
   if (!rhs)
     return lhs;
   if (lhs->capacity >= lhs->size + rhs->size) {
-#pragma omp parallel for
-    for (size_t idx = 0; idx < rhs->size; idx++)
-      lhs->data[idx + lhs->size] = rhs->data[idx];
-    lhs->size = lhs->size + rhs->size;
+    const size_t lhsSize = lhs->size;
+    const size_t rhsSize = rhs->size;
+    Entry *restrict const lhsData = lhs->data;
+    const Entry *restrict const rhsData = rhs->data;
+#pragma omp parallel for shared(lhsSize, rhsSize, lhsData, rhsData, lhs, rhs)
+    for (size_t idx = 0; idx < rhsSize; idx++)
+      lhsData[idx + lhsSize] = rhsData[idx];
+    lhs->size = lhsSize + rhsSize;
     freeVectorPtr(rhs);
     return lhs;
   } else if (rhs->capacity >= lhs->size + rhs->size) {
-#pragma omp parallel for
-    for (size_t idx = 0; idx < lhs->size; idx++)
-      rhs->data[idx + rhs->size] = lhs->data[idx];
-    rhs->size = lhs->size + rhs->size;
+    const size_t lhsSize = lhs->size;
+    const size_t rhsSize = rhs->size;
+    const Entry *restrict const lhsData = lhs->data;
+    Entry *restrict const rhsData = rhs->data;
+#pragma omp parallel for shared(lhsSize, rhsSize, lhsData, rhsData, lhs, rhs)
+    for (size_t idx = 0; idx < lhsSize; idx++)
+      rhsData[idx + rhsSize] = lhsData[idx];
+    rhs->size = lhsSize + rhsSize;
     freeVectorPtr(lhs);
     return rhs;
   }
   size_t idx = 0;
-  for (; idx < lhs->capacity - lhs->size && idx < rhs->size; idx++)
-    lhs->data[idx + lhs->size] = rhs->data[idx];
+  const size_t lhsSize = lhs->size;
+  const size_t lhsCap = lhs->capacity;
+  const size_t rhsSize = rhs->size;
+  Entry *restrict const lhsData = lhs->data;
+  const Entry *restrict const rhsData = rhs->data;
 
-  addNode(lhs, rhs->data[idx]);
+  for (; idx < lhsCap - lhsSize && idx < rhsSize; idx++)
+    lhsData[idx + lhsSize] = rhsData[idx];
 
-  for (; idx < rhs->size; idx++)
-    addNode(lhs, rhs->data[idx]);
+  addNode(lhs, rhsData[idx]);
+
+  for (; idx < rhsSize; idx++)
+    addNode(lhs, rhsData[idx]);
 
   freeVectorPtr(rhs);
   return lhs;
