@@ -89,16 +89,16 @@ static size_t query(const size_t *cumulativeSums, const size_t width,
          + cumulativeSums[tlRow       * width + tlCol];
 }
 
-static size_t getRabbitCount(const struct gameInfo *restrict game,
-                             const size_t tlRow, const size_t tlCol,
+static size_t getRabbitCount(const size_t c, const size_t *restrict rabbitCumulativeSumsM,
+			     const size_t tlRow, const size_t tlCol,
                              const size_t brRow, const size_t brCol) {
-    return query(game->rabbitCumulativeSumsM, (size_t)game->c + 1, tlRow, tlCol, brRow, brCol);
+    return query(rabbitCumulativeSumsM, c + 1, tlRow, tlCol, brRow, brCol);
 }
 
-static size_t getFoxCount(const struct gameInfo *restrict game,
+static size_t getFoxCount(const size_t c, const size_t *restrict foxCumulativeSumsM,
                           const size_t tlRow, const size_t tlCol,
                           const size_t brRow, const size_t brCol) {
-    return query(game->foxCumulativeSumsM, (size_t)game->c + 1, tlRow, tlCol, brRow, brCol);
+    return query(foxCumulativeSumsM, c + 1, tlRow, tlCol, brRow, brCol);
 }
 
 static void printQuery(const struct gameInfo *restrict game, const char target,
@@ -106,10 +106,10 @@ static void printQuery(const struct gameInfo *restrict game, const char target,
                        const size_t brRow, const size_t brCol) {
     if (target == FOX) {
         printf("FOX: query(%zu,%zu,%zu,%zu) = %zu\n", tlRow, tlCol, brRow, brCol,
-               getFoxCount(game, tlRow, tlCol, brRow, brCol));
+               getFoxCount(game->c, game->foxCumulativeSumsM, tlRow, tlCol, brRow, brCol));
     } else if (target == RABBIT) {
         printf("RABBIT: query(%zu,%zu,%zu,%zu) = %zu\n", tlRow, tlCol, brRow, brCol,
-               getRabbitCount(game, tlRow, tlCol, brRow, brCol));
+               getRabbitCount(game->c, game->foxCumulativeSumsM, tlRow, tlCol, brRow, brCol));
     }
 }
 
