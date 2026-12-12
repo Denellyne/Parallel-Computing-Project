@@ -46,6 +46,7 @@ void printStateTemp(const struct gameInfo *restrict game);
 
 // Entity Count - Prefix Summary Logic
 // ----------------------------------------------------------------------------
+
 static void
 _updateEntityCumulativeSums(const struct gameInfo *restrict game,
                             size_t *restrict const entityCumulativeSumsM,
@@ -57,13 +58,13 @@ _updateEntityCumulativeSums(const struct gameInfo *restrict game,
   size_t *restrict const cumSums = entityCumulativeSumsM;
 
   // padding: row_0 and column_0 must be 0
-#pragma omp parallel for shared(cumSums, width)
-  for (size_t pCol = 0; pCol <= width * rows; pCol++)
-    cumSums[pCol] = 0;
+  memset(cumSums, 0, sizeof(size_t) * (rows + 1) * width);
+  for (size_t pRow = 0; pRow < rows; pRow++)
+    cumSums[pRow * width] = 0;
 
   // compute cumulativeSums matrix
 
-#pragma omp parallel for collapse(1)                                           \
+#pragma omp taskloop collapse(1)                                               \
     shared(board, cumSums, target, rows, cols, width)
   for (size_t pRow = 1; pRow <= rows; pRow++) {
     const size_t idx1 = pRow * width;
@@ -117,21 +118,23 @@ static void printQuery(const struct gameInfo *restrict game, const char target,
                        brCol));
   } else if (target == RABBIT) {
     printf("RABBIT: query(%zu,%zu,%zu,%zu) = %zu\n", tlRow, tlCol, brRow, brCol,
-           getRabbitCount(game->c, game->foxCumulativeSumsM, tlRow, tlCol,
+           getRabbitCount(game->c, game->rabbitCumulativeSumsM, tlRow, tlCol,
                           brRow, brCol));
   }
 }
 
+#define checkDirection(result, condition) (condition) ? OUT_OF_BOUNDS : result
 // MOVE SELECTION LOGIC
 // ----------------------------------------------------------------------------
-static inline char checkDirection(const char result, const int condition) {
-  return (condition) ? OUT_OF_BOUNDS : result;
-}
+// static inline char checkDirection(const char result, const int condition) {
+//   return (condition) ? OUT_OF_BOUNDS : result;
+// }
 // NOTE: Move selection should ALWAYS be made based on the game->boardM state
 // and not the game->swapM state
 static inline char _selectMove(const struct gameInfo *restrict const game,
                                const char target, const size_t g,
                                const size_t row, const size_t col) {
+
   size_t i = 0;
   const char *restrict const board = game->boardM;
   const size_t r = game->r, c = game->c;
@@ -388,6 +391,7 @@ static inline int handleFox(const short hunger, const short proc,
   case FOX:
     if (proc > procSwap[pos]) {
       procSwap[pos] = proc;
+      hungerSwap[pos] = hunger;
     } else if (proc == procSwap[pos]) {
       procSwap[pos] = proc;
       if (hunger < hungerSwap[pos])
@@ -575,15 +579,17 @@ static inline Vector *updateRabbitState(BST *restrict const leaf,
 
 static inline Vector *
 updateRabbitStateEntry(BST *restrict const root,
-                       struct gameInfo *restrict const game) {
+                       struct gameInfo *restrict const game, const size_t gen) {
 
   Vector *movesLhs = NULL, *movesRhs = NULL;
   switch (root->tag) {
   case Leaf: {
 
+    calculateRabbitState(root, game, gen);
     movesLhs = updateRabbitState(root, game);
-    updateBST(root, game->swapM, game->c, getRabbitCount, getFoxCount, game->c,
-              game->rabbitCumulativeSumsM, game->foxCumulativeSumsM);
+    // updateBST(root, game->swapM, game->c, getRabbitCount, getFoxCount,
+    // game->c,
+    //           game->rabbitCumulativeSumsM, game->foxCumulativeSumsM);
     return movesLhs;
   } break;
   case Root:
@@ -591,10 +597,11 @@ updateRabbitStateEntry(BST *restrict const root,
 #pragma omp taskgroup
   {
 #pragma omp task shared(game, movesLhs)
-    movesLhs = updateRabbitStateEntry(root->left, game);
+    movesLhs = updateRabbitStateEntry(root->left, game, gen);
 
-    movesRhs = updateRabbitStateEntry(root->right, game);
+    movesRhs = updateRabbitStateEntry(root->right, game, gen);
   }
+#pragma omp taskwait
 
     movesLhs = mergeVectors(movesLhs, movesRhs);
     if (movesLhs) {
@@ -603,19 +610,21 @@ updateRabbitStateEntry(BST *restrict const root,
 
       movesLhs = movesRhs;
     }
-    updateBST(root, game->swapM, game->c, getRabbitCount, getFoxCount, game->c,
-              game->rabbitCumulativeSumsM, game->foxCumulativeSumsM);
+    // updateBST(root, game->swapM, game->c, getRabbitCount, getFoxCount,
+    // game->c,
+    //           game->rabbitCumulativeSumsM, game->foxCumulativeSumsM);
     return movesLhs;
     break;
   }
 }
-static inline Vector *
-updateFoxStateEntry(BST *restrict const root,
-                    struct gameInfo *restrict const game) {
+static inline Vector *updateFoxStateEntry(BST *restrict const root,
+                                          struct gameInfo *restrict const game,
+                                          const size_t gen) {
 
   Vector *movesLhs = NULL, *movesRhs = NULL;
   switch (root->tag) {
   case Leaf:
+    calculateFoxState(root, game, gen);
     movesLhs = updateFoxState(root, game);
     updateBST(root, game->swapM, game->c, getRabbitCount, getFoxCount, game->c,
               game->rabbitCumulativeSumsM, game->foxCumulativeSumsM);
@@ -626,10 +635,11 @@ updateFoxStateEntry(BST *restrict const root,
 #pragma omp taskgroup
   {
 #pragma omp task shared(game, movesLhs)
-    movesLhs = updateFoxStateEntry(root->left, game);
+    movesLhs = updateFoxStateEntry(root->left, game, gen);
 
-    movesRhs = updateFoxStateEntry(root->right, game);
+    movesRhs = updateFoxStateEntry(root->right, game, gen);
   }
+#pragma omp taskwait
 
     movesLhs = mergeVectors(movesLhs, movesRhs);
     if (movesLhs) {
@@ -709,8 +719,8 @@ static inline void swapAndClearBoard(struct gameInfo *restrict game) {
       (short *)((size_t)game->hungerArrM ^ (size_t)game->hungerSwapM);
 
   simdMemset(game->swapM, EMPTY, game->r * game->c);
-  simdMemset(game->procSwapM, INIT_PROC, game->r * game->c);
-  simdMemset(game->hungerSwapM, INIT_HUNGER, game->r * game->c);
+  // simdMemset(game->procSwapM, INIT_PROC, game->r * game->c);
+  // simdMemset(game->hungerSwapM, INIT_HUNGER, game->r * game->c);
 }
 // PRINT game->BOARDM
 // ----------------------------------------------------------------------------
@@ -837,7 +847,7 @@ int main(int argc, char *argv[]) {
 
   struct gameInfo game;
   size_t n = 0;
-  if (fscanf(stdin, "%hu %hu %hu %zu %hu %hu %zu", &game.genProcRabbits,
+  if (fscanf(stdin, "%hd %hd %hd %zu %hd %hd %zu", &game.genProcRabbits,
              &game.genProcFoxes, &game.genFoodFoxes, &game.nGen, &game.r,
              &game.c, &n) < 0) {
     printf("Unable to read initial values\n");
@@ -923,23 +933,25 @@ int main(int argc, char *argv[]) {
   {
 #pragma omp single
     for (size_t gen = 0; gen < game.nGen; gen++) {
-      updateFoxCumulativeSums(&game);
-      updateRabbitCumulativeSums(&game);
+#pragma omp taskgroup
+      {
+#pragma omp task shared(game)
+        updateRabbitCumulativeSums(&game);
 
-      calculateRabbitStateEntry(bst, &game, gen);
+        updateFoxCumulativeSums(&game);
+      }
+#pragma omp taskwait
 
-      Vector *vec = updateRabbitStateEntry(bst, &game);
+      // calculateRabbitStateEntry(bst, &game, gen);
+
+      Vector *vec = updateRabbitStateEntry(bst, &game, gen);
       freeVectorPtr(vec);
 
-      simdMemcpyAndSet(game.boardM, game.swapM, EMPTY, game.r * game.c);
-      simdMemcpyAndSet(game.procArrM, game.procSwapM, INIT_PROC,
-                       game.r * game.c);
-      simdMemcpyAndSet(game.hungerArrM, game.hungerSwapM, INIT_HUNGER,
-                       game.r * game.c);
+      swapAndClearBoard(&game);
 
-      calculateFoxStateEntry(bst, &game, gen);
+      // calculateFoxStateEntry(bst, &game, gen);
 
-      vec = updateFoxStateEntry(bst, &game);
+      vec = updateFoxStateEntry(bst, &game, gen);
       freeVectorPtr(vec);
 
       // prepare for next generation

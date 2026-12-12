@@ -2,6 +2,7 @@
 #include <omp.h>
 #include <time.h>
 
+#define lowerLimitSize 36
 // Simple introduction and elimination forms for
 // pairs of integers (elements of the SizeTPair type).
 
@@ -112,7 +113,7 @@ BST *newLeaf(SizeTPair leftPair, SizeTPair rightPair, CutAxis axis) {
   BST *root = (BST *)(calloc(1, sizeof(BST)));
 
   root->tag = Leaf;
-  root->vec = createVectorPtr(4);
+  root->vec = createVectorPtr(32);
 
   root->topLeftCorner = leftPair;
   root->botRightCorner = rightPair;
@@ -177,7 +178,7 @@ BST *init(const size_t maxSize, const char *restrict const board,
           const size_t *restrict foxCumulativeSumsM) {
   BST *root = (BST *)(calloc(1, sizeof(BST)));
   root->tag = Leaf;
-  root->vec = createVectorPtr(4);
+  root->vec = createVectorPtr(32);
 
   root->topLeftCorner = (SizeTPair){.fst = 0, .snd = 0};
   root->botRightCorner = (SizeTPair){.fst = maxSize - 1, .snd = maxSize - 1};
@@ -461,8 +462,10 @@ static inline size_t max(const size_t x, const size_t y) {
 // min( ( max( nBunnies - nFoxes , 0 ) << stepIterations ) + nFoxes ,
 // totalSpace
 // )
-size_t calculateEntropy(size_t nRabbits, size_t nFoxes) {
-  return max(nRabbits - nFoxes, 0) + nFoxes;
+static inline size_t calculateEntropy(const size_t nRabbits,
+                                      const size_t nFoxes) {
+  const size_t diff = (nRabbits > nFoxes) ? (nRabbits - nFoxes) : 0;
+  return (diff << 2) + nFoxes;
 }
 
 void splitEntropy(BST *root, const char *restrict const board,
@@ -516,7 +519,7 @@ void updateBST(BST *restrict const root, const char *restrict const board,
                         root->botRightCorner.fst),
             queryFox(c, foxCumulativeSumsM, root->topLeftCorner.snd,
                      root->topLeftCorner.fst, root->botRightCorner.snd,
-                     root->botRightCorner.fst)) < 64)
+                     root->botRightCorner.fst)) < lowerLimitSize)
       mergeBST(root);
 
     break;
@@ -630,8 +633,7 @@ Maybe selectCutBalancedEntropy(
   // is n * m.
   // hopefully this does not ruin the performance by itself.
   size_t start, end, bestCut, bestDifference = SIZE_MAX;
-  const size_t lowerLimitSize = 64;
-  const size_t lowerLimitEntropy = 24;
+  const size_t lowerLimitEntropy = 0.375 * lowerLimitSize;
   size_t hasCut = 0;
   Maybe result = (Maybe){.hasValue = 0};
   const size_t topLeftFst = topLeft->fst;
@@ -654,7 +656,7 @@ Maybe selectCutBalancedEntropy(
 
   case CutVerti:
     start = topLeftFst;
-    end = botRightSnd;
+    end = botRightFst;
 
     break;
 
@@ -667,9 +669,6 @@ Maybe selectCutBalancedEntropy(
   }
 
   end = (end < lowerLimitSize) ? 0 : end - lowerLimitSize;
-#pragma omp parallel for shared(qRabbits, qFoxes, topLeftFst, topLeftSnd,      \
-                                    botRightFst, botRightSnd, rabbitCum,       \
-                                    foxCum)
   for (size_t pos = start + lowerLimitSize; pos <= end; pos++) {
     size_t entropyLeft, entropyRight;
     switch (axis) {

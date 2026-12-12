@@ -139,8 +139,6 @@ void splitBST(BST *restrict root, SizeTPair *restrict const fstCoord,
 
 void printBST(BST *root);
 
-size_t calculateEntropy(const size_t, const size_t);
-
 Maybe selectCutNaive(SizeTPair *restrict topLeft, SizeTPair *restrict botRight,
                      const CutAxis axis);
 

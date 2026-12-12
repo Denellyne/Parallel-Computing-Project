@@ -4,6 +4,7 @@
 #include <omp.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 typedef struct _Entry {
   size_t i, j;
   short hunger, proc;
@@ -47,9 +48,7 @@ static inline Vector *mergeVectors(Vector *restrict const lhs,
     const size_t rhsSize = rhs->size;
     Entry *restrict const lhsData = lhs->data;
     const Entry *restrict const rhsData = rhs->data;
-#pragma omp parallel for shared(lhsSize, rhsSize, lhsData, rhsData, lhs, rhs)
-    for (size_t idx = 0; idx < rhsSize; idx++)
-      lhsData[idx + lhsSize] = rhsData[idx];
+    memcpy(&lhsData[lhsSize], rhsData, rhsSize * sizeof(Entry));
     lhs->size = lhsSize + rhsSize;
     freeVectorPtr(rhs);
     return lhs;
@@ -58,24 +57,20 @@ static inline Vector *mergeVectors(Vector *restrict const lhs,
     const size_t rhsSize = rhs->size;
     const Entry *restrict const lhsData = lhs->data;
     Entry *restrict const rhsData = rhs->data;
-#pragma omp parallel for shared(lhsSize, rhsSize, lhsData, rhsData, lhs, rhs)
-    for (size_t idx = 0; idx < lhsSize; idx++)
-      rhsData[idx + rhsSize] = lhsData[idx];
+    memcpy(&rhsData[rhsSize], lhsData, lhsSize * sizeof(Entry));
     rhs->size = lhsSize + rhsSize;
     freeVectorPtr(lhs);
     return rhs;
   }
-  size_t idx = 0;
   const size_t lhsSize = lhs->size;
   const size_t lhsCap = lhs->capacity;
   const size_t rhsSize = rhs->size;
   Entry *restrict const lhsData = lhs->data;
   const Entry *restrict const rhsData = rhs->data;
 
+  size_t idx = 0;
   for (; idx < lhsCap - lhsSize && idx < rhsSize; idx++)
     lhsData[idx + lhsSize] = rhsData[idx];
-
-  addNode(lhs, rhsData[idx]);
 
   for (; idx < rhsSize; idx++)
     addNode(lhs, rhsData[idx]);
