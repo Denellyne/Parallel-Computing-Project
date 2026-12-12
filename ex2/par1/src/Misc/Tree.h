@@ -122,7 +122,13 @@ BST *newLeaf(const SizeTPair leftPair, SizeTPair rightPair, const CutAxis axis);
 BST *newLeafVec(const SizeTPair leftPair, const SizeTPair rightPair,
                 const CutAxis axis, Vector *restrict vec);
 
-BST *init(const size_t maxSize, const char *restrict const board);
+BST *init(const size_t maxSize, const char *restrict const board,
+          size_t (*queryRabbit)(const size_t, const size_t *, const size_t,
+                                const size_t, const size_t, const size_t),
+          size_t (*queryFox)(const size_t, const size_t *, const size_t,
+                             const size_t, const size_t, const size_t),
+          const size_t c, const size_t *restrict rabbitCumulativeSumsM,
+          const size_t *restrict foxCumulativeSumsM);
 
 void freeBST(BST *restrict root);
 
@@ -137,17 +143,29 @@ size_t min(const size_t x, const size_t y);
 
 size_t max(const size_t x, const size_t y);
 
-size_t calculateEntropy(const PartitionInfo *restrict const info);
+size_t calculateEntropy(const size_t, const size_t);
 
 Maybe selectCutNaive(SizeTPair *restrict topLeft, SizeTPair *restrict botRight,
                      const CutAxis axis);
 
-Maybe selectCutBalancedEntropy(SizeTPair *restrict const topLeft,
-                               SizeTPair *restrict const botRight,
-                               const CutAxis axis);
+Maybe selectCutBalancedEntropy(
+    SizeTPair *restrict const topLeft, SizeTPair *restrict const botRight,
+    const CutAxis axis,
+    size_t (*queryRabbit)(const size_t, const size_t *, const size_t,
+                          const size_t, const size_t, const size_t),
+    size_t (*queryFox)(const size_t, const size_t *, const size_t, const size_t,
+                       const size_t, const size_t),
+    const size_t c, const size_t *restrict rabbitCumulativeSumsM,
+    const size_t *restrict foxCumulativeSumsM);
 
 void updateBST(BST *restrict const root, const char *restrict const board,
-               const size_t cols);
+               const size_t cols,
+               size_t (*queryRabbit)(const size_t, const size_t *, const size_t,
+                                     const size_t, const size_t, const size_t),
+               size_t (*queryFox)(const size_t, const size_t *, const size_t,
+                                  const size_t, const size_t, const size_t),
+               const size_t c, const size_t *restrict rabbitCumulativeSumsM,
+               const size_t *restrict foxCumulativeSumsM);
 
 Maybe selectCutRandom(SizeTPair *restrict const topLeft,
                       SizeTPair *restrict const botRight, const CutAxis axis);

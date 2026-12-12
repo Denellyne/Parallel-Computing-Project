@@ -137,22 +137,18 @@ BST *newLeafVec(SizeTPair leftPair, SizeTPair rightPair, CutAxis axis,
   return root;
 }
 
-BST *initPrivate(BST *root, const char *restrict const board,
-                 const size_t cols) {
-  const size_t r = root->botRightCorner.snd, c = root->botRightCorner.fst;
-  for (size_t i = root->topLeftCorner.snd; i <= r; i++) {
-    const size_t pos = cols * i;
-    for (size_t j = root->topLeftCorner.fst; j <= c; j++) {
-      if (board[pos + j] == 'F')
-        root->info.nFoxes++;
-      else if (board[pos + j] == 'R')
-        root->info.nBunnies++;
-    }
-  }
+BST *initPrivate(BST *root, const char *restrict const board, const size_t cols,
+                 size_t (*queryRabbit)(const size_t, const size_t *,
+                                       const size_t, const size_t, const size_t,
+                                       const size_t),
+                 size_t (*queryFox)(const size_t, const size_t *, const size_t,
+                                    const size_t, const size_t, const size_t),
+                 const size_t c, const size_t *restrict rabbitCumulativeSumsM,
+                 const size_t *restrict foxCumulativeSumsM) {
 
-  Maybe cutOpt =
-      selectCutBalancedEntropy(&root->topLeftCorner, &root->botRightCorner,
-                               root->creationAxis);
+  Maybe cutOpt = selectCutBalancedEntropy(
+      &root->topLeftCorner, &root->botRightCorner, root->creationAxis,
+      queryRabbit, queryFox, c, rabbitCumulativeSumsM, foxCumulativeSumsM);
   if (!cutOpt.hasValue)
     return root;
 
@@ -161,15 +157,23 @@ BST *initPrivate(BST *root, const char *restrict const board,
 #pragma omp taskgroup
   {
 #pragma omp task shared(board, cols)
-    initPrivate(root->left, board, cols);
+    initPrivate(root->left, board, cols, queryRabbit, queryFox, c,
+                rabbitCumulativeSumsM, foxCumulativeSumsM);
 
-    initPrivate(root->right, board, cols);
+    initPrivate(root->right, board, cols, queryRabbit, queryFox, c,
+                rabbitCumulativeSumsM, foxCumulativeSumsM);
   }
 
   return root;
 }
 
-BST *init(const size_t maxSize, const char *restrict const board) {
+BST *init(const size_t maxSize, const char *restrict const board,
+          size_t (*queryRabbit)(const size_t, const size_t *, const size_t,
+                                const size_t, const size_t, const size_t),
+          size_t (*queryFox)(const size_t, const size_t *, const size_t,
+                             const size_t, const size_t, const size_t),
+          const size_t c, const size_t *restrict rabbitCumulativeSumsM,
+          const size_t *restrict foxCumulativeSumsM) {
   BST *root = (BST *)(calloc(1, sizeof(BST)));
   root->tag = Leaf;
   root->vec = createVectorPtr(4);
@@ -181,7 +185,8 @@ BST *init(const size_t maxSize, const char *restrict const board) {
 #pragma omp parallel
   {
 #pragma omp single
-    root = initPrivate(root, board, maxSize);
+    root = initPrivate(root, board, maxSize, queryRabbit, queryFox, c,
+                       rabbitCumulativeSumsM, foxCumulativeSumsM);
   }
   return root;
 }
@@ -457,16 +462,17 @@ size_t calculateEntropy(size_t nRabbits, size_t nFoxes) {
 
 void splitEntropy(BST *root, const char *restrict const board,
                   const size_t cols,
-		  size_t (*queryRabbit)(const size_t,const size_t*,const size_t,const size_t,const size_t,const size_t),
-		  size_t (*queryFox)(const size_t,const size_t*,const size_t,const size_t,const size_t,const size_t),
-		  const size_t c,
-		  const size_t *restrict rabbitCumulativeSumsM,
-		  const size_t *restrict foxCumulativeSumsM) {
+                  size_t (*queryRabbit)(const size_t, const size_t *,
+                                        const size_t, const size_t,
+                                        const size_t, const size_t),
+                  size_t (*queryFox)(const size_t, const size_t *, const size_t,
+                                     const size_t, const size_t, const size_t),
+                  const size_t c, const size_t *restrict rabbitCumulativeSumsM,
+                  const size_t *restrict foxCumulativeSumsM) {
 
-  Maybe cutOpt =
-      selectCutBalancedEntropy(&root->topLeftCorner, &root->botRightCorner,
-                               root->creationAxis, queryRabbit, queryFox, c, rabbitCumulativeSumsM,
-			       foxCumulativeSumsM);
+  Maybe cutOpt = selectCutBalancedEntropy(
+      &root->topLeftCorner, &root->botRightCorner, root->creationAxis,
+      queryRabbit, queryFox, c, rabbitCumulativeSumsM, foxCumulativeSumsM);
   if (!cutOpt.hasValue)
     return;
 
@@ -474,29 +480,38 @@ void splitEntropy(BST *root, const char *restrict const board,
 
 #pragma omp taskgroup
   {
-#pragma omp task shared(root, board, cols, queryRabbit, queryFox, c, rabbitCumulativeSumsM, foxCumulativeSumsM)
+#pragma omp task shared(root, board, cols, queryRabbit, queryFox, c,           \
+                            rabbitCumulativeSumsM, foxCumulativeSumsM)
     {
-      splitEntropy(root->left, board, cols, queryRabbit, queryFox, c, rabbitCumulativeSumsM, foxCumulativeSumsM);
+      splitEntropy(root->left, board, cols, queryRabbit, queryFox, c,
+                   rabbitCumulativeSumsM, foxCumulativeSumsM);
     }
-    splitEntropy(root->right, board, cols, queryRabbit, queryFox, c, rabbitCumulativeSumsM, foxCumulativeSumsM);
+    splitEntropy(root->right, board, cols, queryRabbit, queryFox, c,
+                 rabbitCumulativeSumsM, foxCumulativeSumsM);
   }
 }
 void updateBST(BST *restrict const root, const char *restrict const board,
-               const size_t cols, size_t (*queryRabbit)(const size_t,const size_t*,const size_t,const size_t,const size_t,const size_t),
-	       size_t (*queryFox)(const size_t,const size_t*,const size_t,const size_t,const size_t,const size_t),
-	       const size_t c,
-	       const size_t *restrict rabbitCumulativeSumsM,
-	       const size_t *restrict foxCumulativeSumsM) {
+               const size_t cols,
+               size_t (*queryRabbit)(const size_t, const size_t *, const size_t,
+                                     const size_t, const size_t, const size_t),
+               size_t (*queryFox)(const size_t, const size_t *, const size_t,
+                                  const size_t, const size_t, const size_t),
+               const size_t c, const size_t *restrict rabbitCumulativeSumsM,
+               const size_t *restrict foxCumulativeSumsM) {
   switch (root->tag) {
   case Leaf:
-    splitEntropy(root, board, cols, queryRabbit, queryFox, c, rabbitCumulativeSumsM, foxCumulativeSumsM);
+    splitEntropy(root, board, cols, queryRabbit, queryFox, c,
+                 rabbitCumulativeSumsM, foxCumulativeSumsM);
 
     break;
   case Root:
-    root->info.nBunnies =
-        root->left->info.nBunnies + root->right->info.nBunnies;
-    root->info.nFoxes = root->left->info.nFoxes + root->right->info.nFoxes;
-    if (root->info.nBunnies + root->info.nFoxes < 64)
+    if (queryRabbit(c, rabbitCumulativeSumsM, root->topLeftCorner.fst,
+                    root->topLeftCorner.snd, root->botRightCorner.fst,
+                    root->botRightCorner.snd) +
+            queryFox(c, foxCumulativeSumsM, root->topLeftCorner.fst,
+                     root->topLeftCorner.snd, root->botRightCorner.fst,
+                     root->botRightCorner.snd) <
+        64)
       mergeBST(root);
 
     break;
@@ -583,14 +598,15 @@ Maybe selectCutNaive(SizeTPair *restrict const topLeft,
   return result;
 }
 
-Maybe selectCutBalancedEntropy(SizeTPair *restrict const topLeft,
-                               SizeTPair *restrict const botRight,
-                               const CutAxis axis,
-			       size_t (*queryRabbit)(const size_t,const size_t*,const size_t,const size_t,const size_t,const size_t),
-			       size_t (*queryFox)(const size_t,const size_t*,const size_t,const size_t,const size_t,const size_t),
-			       const size_t c,
-			       const size_t *restrict rabbitCumulativeSumsM,
-			       const size_t *restrict foxCumulativeSumsM) {
+Maybe selectCutBalancedEntropy(
+    SizeTPair *restrict const topLeft, SizeTPair *restrict const botRight,
+    const CutAxis axis,
+    size_t (*queryRabbit)(const size_t, const size_t *, const size_t,
+                          const size_t, const size_t, const size_t),
+    size_t (*queryFox)(const size_t, const size_t *, const size_t, const size_t,
+                       const size_t, const size_t),
+    const size_t c, const size_t *restrict rabbitCumulativeSumsM,
+    const size_t *restrict foxCumulativeSumsM) {
   // drag a ruler, from one side to the other,
   // until the ratio of entropy between the sides
   // shifts in proportion (from >0.5 to <=0.5, or vice-versa).
@@ -637,10 +653,15 @@ Maybe selectCutBalancedEntropy(SizeTPair *restrict const topLeft,
 
   end = (end < lowerLimitSize) ? 0 : end - lowerLimitSize;
   for (size_t pos = start + lowerLimitSize; pos <= end; pos++) {
-    
-    
-    const size_t entropyLeft = calculateEntropy(queryRabbit(c, rabbitCumulativeSumsM, ), queryFox(foxCumulativeSumsM, ));
-    const size_t entropyRight = calculateEntropy(queryRabbit(c, rabbitCumulativeSumsM, ), queryFox(c, foxCumulativeSumsM, ));
+
+    const size_t entropyLeft = 3;
+    const size_t entropyRight = 3;
+    // const size_t entropyLeft =
+    //     calculateEntropy(queryRabbit(c, rabbitCumulativeSumsM, ),
+    //                      queryFox(foxCumulativeSumsM, ));
+    // const size_t entropyRight =
+    //     calculateEntropy(queryRabbit(c, rabbitCumulativeSumsM, ),
+    //                      queryFox(c, foxCumulativeSumsM, ));
 
     const size_t difference = entropyLeft > entropyRight
                                   ? entropyLeft - entropyRight

@@ -37,8 +37,8 @@ struct gameInfo {
   short *restrict procSwapM;
   short *restrict hungerArrM;
   short *restrict hungerSwapM;
-  size_t *restrict rabbitCumulativeSumsM;    // (r+1) x (c+1), flat
-  size_t *restrict foxCumulativeSumsM;       // (r+1) x (c+1), flat
+  size_t *restrict rabbitCumulativeSumsM; // (r+1) x (c+1), flat
+  size_t *restrict foxCumulativeSumsM;    // (r+1) x (c+1), flat
 };
 void printStateTemp(const struct gameInfo *restrict game);
 // ADJACENT CEnode HELPERS
@@ -48,69 +48,76 @@ void printStateTemp(const struct gameInfo *restrict game);
 // ----------------------------------------------------------------------------
 static void _updateEntityCumulativeSums(const struct gameInfo *restrict game,
                                         size_t *entityCumulativeSumsM,
-                                        const char target)
-{
-    const size_t rows  = (size_t)game->r;
-    const size_t cols  = (size_t)game->c;
-    const size_t width = cols + 1;
+                                        const char target) {
+  const size_t rows = (size_t)game->r;
+  const size_t cols = (size_t)game->c;
+  const size_t width = cols + 1;
 
-    // padding: row_0 and column_0 must be 0
-    for (size_t pCol = 0; pCol < width; pCol++)
-        entityCumulativeSumsM[pCol] = 0;
-    for (size_t pRow = 0; pRow <= rows; pRow++)
-        entityCumulativeSumsM[pRow * width] = 0;
+  // padding: row_0 and column_0 must be 0
+#pragma omp parallel for shared(entityCumulativeSumsM)
+  for (size_t pCol = 0; pCol < width; pCol++)
+    entityCumulativeSumsM[pCol] = 0;
+#pragma omp parallel for shared(entityCumulativeSumsM)
+  for (size_t pRow = 0; pRow <= rows; pRow++)
+    entityCumulativeSumsM[pRow * width] = 0;
 
-    // compute cumulativeSums matrix
-    for (size_t pRow = 1; pRow <= rows; pRow++) {
-        for (size_t pCol = 1; pCol <= cols; pCol++) {
-            entityCumulativeSumsM[pRow * width + pCol] =
-                  entityCumulativeSumsM[(pRow - 1) * width + pCol]
-                + entityCumulativeSumsM[pRow * width + (pCol - 1)]
-                - entityCumulativeSumsM[(pRow - 1) * width + (pCol - 1)]
-                + (game->boardM[(pRow - 1) * cols + (pCol - 1)] == target ? 1 : 0);
-        }
+  // compute cumulativeSums matrix
+
+#pragma omp parallel for collapse(1) schedule(guided)                          \
+    shared(game, entityCumulativeSumsM, target)
+  for (size_t pRow = 1; pRow <= rows; pRow++) {
+    for (size_t pCol = 1; pCol <= cols; pCol++) {
+      entityCumulativeSumsM[pRow * width + pCol] =
+          entityCumulativeSumsM[(pRow - 1) * width + pCol] +
+          entityCumulativeSumsM[pRow * width + (pCol - 1)] -
+          entityCumulativeSumsM[(pRow - 1) * width + (pCol - 1)] +
+          (game->boardM[(pRow - 1) * cols + (pCol - 1)] == target ? 1 : 0);
     }
+  }
 }
-static void updateFoxCumulativeSums(const struct gameInfo *restrict game){
-    _updateEntityCumulativeSums(game, game->foxCumulativeSumsM, FOX);
+static void updateFoxCumulativeSums(const struct gameInfo *restrict game) {
+  _updateEntityCumulativeSums(game, game->foxCumulativeSumsM, FOX);
 }
-static void updateRabbitCumulativeSums(const struct gameInfo *restrict game){
-    _updateEntityCumulativeSums(game, game->rabbitCumulativeSumsM, RABBIT);
+static void updateRabbitCumulativeSums(const struct gameInfo *restrict game) {
+  _updateEntityCumulativeSums(game, game->rabbitCumulativeSumsM, RABBIT);
 }
 
 // Number of entities in the submatrix (tlRow,tlCol)-(brRow,brCol)
 static size_t query(const size_t *cumulativeSums, const size_t width,
-                    const size_t tlRow,  const size_t tlCol,
-                    const size_t brRow, const size_t brCol)
-{
-    return cumulativeSums[(brRow + 1) * width + (brCol + 1)]
-         - cumulativeSums[tlRow       * width + (brCol + 1)]
-         - cumulativeSums[(brRow + 1) * width + tlCol]
-         + cumulativeSums[tlRow       * width + tlCol];
+                    const size_t tlRow, const size_t tlCol, const size_t brRow,
+                    const size_t brCol) {
+  return cumulativeSums[(brRow + 1) * width + (brCol + 1)] -
+         cumulativeSums[tlRow * width + (brCol + 1)] -
+         cumulativeSums[(brRow + 1) * width + tlCol] +
+         cumulativeSums[tlRow * width + tlCol];
 }
 
-static size_t getRabbitCount(const size_t c, const size_t *restrict rabbitCumulativeSumsM,
-			     const size_t tlRow, const size_t tlCol,
+static size_t getRabbitCount(const size_t c,
+                             const size_t *restrict rabbitCumulativeSumsM,
+                             const size_t tlRow, const size_t tlCol,
                              const size_t brRow, const size_t brCol) {
-    return query(rabbitCumulativeSumsM, c + 1, tlRow, tlCol, brRow, brCol);
+  return query(rabbitCumulativeSumsM, c + 1, tlRow, tlCol, brRow, brCol);
 }
 
-static size_t getFoxCount(const size_t c, const size_t *restrict foxCumulativeSumsM,
+static size_t getFoxCount(const size_t c,
+                          const size_t *restrict foxCumulativeSumsM,
                           const size_t tlRow, const size_t tlCol,
                           const size_t brRow, const size_t brCol) {
-    return query(foxCumulativeSumsM, c + 1, tlRow, tlCol, brRow, brCol);
+  return query(foxCumulativeSumsM, c + 1, tlRow, tlCol, brRow, brCol);
 }
 
 static void printQuery(const struct gameInfo *restrict game, const char target,
-                       const size_t tlRow,  const size_t tlCol,
+                       const size_t tlRow, const size_t tlCol,
                        const size_t brRow, const size_t brCol) {
-    if (target == FOX) {
-        printf("FOX: query(%zu,%zu,%zu,%zu) = %zu\n", tlRow, tlCol, brRow, brCol,
-               getFoxCount(game->c, game->foxCumulativeSumsM, tlRow, tlCol, brRow, brCol));
-    } else if (target == RABBIT) {
-        printf("RABBIT: query(%zu,%zu,%zu,%zu) = %zu\n", tlRow, tlCol, brRow, brCol,
-               getRabbitCount(game->c, game->foxCumulativeSumsM, tlRow, tlCol, brRow, brCol));
-    }
+  if (target == FOX) {
+    printf("FOX: query(%zu,%zu,%zu,%zu) = %zu\n", tlRow, tlCol, brRow, brCol,
+           getFoxCount(game->c, game->foxCumulativeSumsM, tlRow, tlCol, brRow,
+                       brCol));
+  } else if (target == RABBIT) {
+    printf("RABBIT: query(%zu,%zu,%zu,%zu) = %zu\n", tlRow, tlCol, brRow, brCol,
+           getRabbitCount(game->c, game->foxCumulativeSumsM, tlRow, tlCol,
+                          brRow, brCol));
+  }
 }
 
 // MOVE SELECTION LOGIC
@@ -368,8 +375,7 @@ static inline int handleRabbit(const short proc, const size_t pos,
 static inline int handleFox(const short hunger, const short proc,
                             const size_t pos, short *restrict const hungerSwap,
                             short *restrict const procSwap,
-                            char *restrict const swap, size_t *nFoxes,
-                            size_t *nBunnies) {
+                            char *restrict const swap) {
 
   switch (swap[pos]) {
   case EMPTY:
@@ -385,13 +391,11 @@ static inline int handleFox(const short hunger, const short proc,
       if (hunger < hungerSwap[pos])
         hungerSwap[pos] = hunger;
     }
-    (*nFoxes)--;
     return -1;
   case RABBIT:
     swap[pos] = FOX;
     procSwap[pos] = proc;
     hungerSwap[pos] = INIT_HUNGER;
-    (*nBunnies)--;
     return -1;
   }
   return 0;
@@ -433,7 +437,6 @@ static inline Vector *updateFoxStateVec(BST *restrict const leaf,
     if (board[pos] == RABBIT)
       head.hunger = 0;
     else if (head.hunger >= genFoodFoxes) {
-      leaf->info.nFoxes--;
       continue;
     }
 
@@ -454,13 +457,11 @@ static inline Vector *updateFoxStateVec(BST *restrict const leaf,
         break;
       }
 
-      leaf->info.nFoxes++;
       swap[childPos] = FOX;
       procSwap[childPos] = INIT_PROC;
       hungerSwap[childPos] = INIT_HUNGER;
     }
-    handleFox(head.hunger, head.proc, pos, hungerSwap, procSwap, swap,
-              &leaf->info.nFoxes, &leaf->info.nBunnies);
+    handleFox(head.hunger, head.proc, pos, hungerSwap, procSwap, swap);
   }
   vec->size = 0;
   return unplayed;
@@ -489,7 +490,6 @@ static inline Vector *updateFoxState(BST *restrict const leaf,
     if (board[pos] == RABBIT)
       head.hunger = 0;
     else if (head.hunger >= genFoodFoxes) {
-      leaf->info.nFoxes--;
       continue;
     }
 
@@ -510,13 +510,11 @@ static inline Vector *updateFoxState(BST *restrict const leaf,
         break;
       }
 
-      leaf->info.nFoxes++;
       swap[childPos] = FOX;
       procSwap[childPos] = INIT_PROC;
       hungerSwap[childPos] = INIT_HUNGER;
     }
-    handleFox(head.hunger, head.proc, pos, hungerSwap, procSwap, swap,
-              &leaf->info.nFoxes, &leaf->info.nBunnies);
+    handleFox(head.hunger, head.proc, pos, hungerSwap, procSwap, swap);
   }
   vec->size = 0;
   return unplayed;
@@ -541,12 +539,7 @@ static inline Vector *updateRabbitStateVec(BST *restrict const leaf,
     }
     const size_t pos = c * head.i + head.j;
 
-    if (head.procreated != EMPTY) {
-      leaf->info.nBunnies++;
-    }
-
-    if (!handleRabbit(head.proc, pos, procSwap, swap))
-      leaf->info.nBunnies--;
+    handleRabbit(head.proc, pos, procSwap, swap);
   }
   vec->size = 0;
   return unplayed;
@@ -572,12 +565,7 @@ static inline Vector *updateRabbitState(BST *restrict const leaf,
     }
     const size_t pos = c * head.i + head.j;
 
-    if (head.procreated != EMPTY) {
-      leaf->info.nBunnies++;
-    }
-
-    if (!handleRabbit(head.proc, pos, procSwap, swap))
-      leaf->info.nBunnies--;
+    handleRabbit(head.proc, pos, procSwap, swap);
   }
   vec->size = 0;
   return unplayed;
@@ -592,7 +580,8 @@ updateRabbitStateEntry(BST *restrict const root,
   case Leaf: {
 
     movesLhs = updateRabbitState(root, game);
-    updateBST(root, game->swapM, game->c);
+    updateBST(root, game->swapM, game->c, getRabbitCount, getFoxCount, game->c,
+              game->rabbitCumulativeSumsM, game->foxCumulativeSumsM);
     return movesLhs;
   } break;
   case Root:
@@ -612,7 +601,8 @@ updateRabbitStateEntry(BST *restrict const root,
 
       movesLhs = movesRhs;
     }
-    updateBST(root, game->swapM, game->c);
+    updateBST(root, game->swapM, game->c, getRabbitCount, getFoxCount, game->c,
+              game->rabbitCumulativeSumsM, game->foxCumulativeSumsM);
     return movesLhs;
     break;
   }
@@ -625,7 +615,8 @@ updateFoxStateEntry(BST *restrict const root,
   switch (root->tag) {
   case Leaf:
     movesLhs = updateFoxState(root, game);
-    updateBST(root, game->swapM, game->c);
+    updateBST(root, game->swapM, game->c, getRabbitCount, getFoxCount, game->c,
+              game->rabbitCumulativeSumsM, game->foxCumulativeSumsM);
     return movesLhs;
     break;
   case Root:
@@ -645,7 +636,8 @@ updateFoxStateEntry(BST *restrict const root,
 
       movesLhs = movesRhs;
     }
-    updateBST(root, game->swapM, game->c);
+    updateBST(root, game->swapM, game->c, getRabbitCount, getFoxCount, game->c,
+              game->rabbitCumulativeSumsM, game->foxCumulativeSumsM);
     return movesLhs;
     break;
   }
@@ -856,11 +848,11 @@ int main(int argc, char *argv[]) {
   alignas(ALIGNMENT) char swapM[game.r * game.c];
 
   // track the number of generations since last procreation
-  alignas(ALIGNMENT) short procArrM[game.r * game.c]; 
+  alignas(ALIGNMENT) short procArrM[game.r * game.c];
   alignas(ALIGNMENT) short procSwapM[game.r * game.c];
 
   // track the number of generations since last meal
-  alignas(ALIGNMENT) short hungerArrM[game.r * game.c]; 
+  alignas(ALIGNMENT) short hungerArrM[game.r * game.c];
   alignas(ALIGNMENT) short hungerSwapM[game.r * game.c];
 
   alignas(ALIGNMENT) size_t foxCumulativeSumsM[(game.r + 1) * (game.c + 1)];
@@ -887,9 +879,12 @@ int main(int argc, char *argv[]) {
 
   // TODO: consider a size_t simdMemset
   // simdMemsetSizeT(game.foxCumulativeSumsM, 0, (game.r + 1) * (game.c + 1));
-  memset(game.foxCumulativeSumsM    , 0, (game.r + 1) * (game.c + 1) * sizeof(size_t));
-  // simdMemksetSizeT(game.rabbitCumulativeSumsM, 0, (game.r + 1) * (game.c + 1));
-  memset(game.rabbitCumulativeSumsM , 0, (game.r + 1) * (game.c + 1) * sizeof(size_t));
+  memset(game.foxCumulativeSumsM, 0,
+         (game.r + 1) * (game.c + 1) * sizeof(size_t));
+  // simdMemksetSizeT(game.rabbitCumulativeSumsM, 0, (game.r + 1) * (game.c +
+  // 1));
+  memset(game.rabbitCumulativeSumsM, 0,
+         (game.r + 1) * (game.c + 1) * sizeof(size_t));
 
   for (size_t i = 0; i < n; i++) {
     char buf[16];
@@ -911,7 +906,8 @@ int main(int argc, char *argv[]) {
     }
   }
 
-  BST *bst = init(game.c, game.boardM);
+  BST *bst = init(game.c, game.boardM, getRabbitCount, getFoxCount, game.c,
+                  game.rabbitCumulativeSumsM, game.foxCumulativeSumsM);
   // printBST(bst);
   // return 0;
   // printf("\n\n\n");
