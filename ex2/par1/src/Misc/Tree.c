@@ -152,7 +152,7 @@ BST *initPrivate(BST *root, const char *restrict const board,
 
   Maybe cutOpt =
       selectCutBalancedEntropy(&root->topLeftCorner, &root->botRightCorner,
-                               root->creationAxis, &root->info);
+                               root->creationAxis);
   if (!cutOpt.hasValue)
     return root;
 
@@ -451,16 +451,22 @@ size_t max(const size_t x, const size_t y) { return x >= y ? x : y; }
 // min( ( max( nBunnies - nFoxes , 0 ) << stepIterations ) + nFoxes ,
 // totalSpace
 // )
-size_t calculateEntropy(const PartitionInfo *restrict const info) {
-  return max(info->nBunnies - info->nFoxes, 0) + info->nFoxes;
+size_t calculateEntropy(size_t nRabbits, size_t nFoxes) {
+  return max(nRabbits - nFoxes, 0) + nFoxes;
 }
 
 void splitEntropy(BST *root, const char *restrict const board,
-                  const size_t cols) {
+                  const size_t cols,
+		  size_t (*queryRabbit)(const size_t,const size_t*,const size_t,const size_t,const size_t,const size_t),
+		  size_t (*queryFox)(const size_t,const size_t*,const size_t,const size_t,const size_t,const size_t),
+		  const size_t c,
+		  const size_t *restrict rabbitCumulativeSumsM,
+		  const size_t *restrict foxCumulativeSumsM) {
 
   Maybe cutOpt =
       selectCutBalancedEntropy(&root->topLeftCorner, &root->botRightCorner,
-                               root->creationAxis, &root->info);
+                               root->creationAxis, queryRabbit, queryFox, c, rabbitCumulativeSumsM,
+			       foxCumulativeSumsM);
   if (!cutOpt.hasValue)
     return;
 
@@ -468,41 +474,22 @@ void splitEntropy(BST *root, const char *restrict const board,
 
 #pragma omp taskgroup
   {
-#pragma omp task shared(root, board, cols)
+#pragma omp task shared(root, board, cols, queryRabbit, queryFox, c, rabbitCumulativeSumsM, foxCumulativeSumsM)
     {
-      const size_t r = root->left->botRightCorner.snd,
-                   c = root->left->botRightCorner.fst;
-      for (size_t i = root->left->topLeftCorner.snd; i < r; i++) {
-        const size_t pos = cols * i;
-        for (size_t j = root->left->topLeftCorner.fst; j < c; j++) {
-          if (board[pos + j] == 'F')
-            root->left->info.nFoxes++;
-          else if (board[pos + j] == 'R')
-            root->left->info.nBunnies++;
-        }
-      }
-      splitEntropy(root->left, board, cols);
+      splitEntropy(root->left, board, cols, queryRabbit, queryFox, c, rabbitCumulativeSumsM, foxCumulativeSumsM);
     }
-    const size_t r = root->right->botRightCorner.snd,
-                 c = root->right->botRightCorner.fst;
-    for (size_t i = root->right->topLeftCorner.snd; i < r; i++) {
-      const size_t pos = cols * i;
-      for (size_t j = root->right->topLeftCorner.fst; j < c; j++) {
-        if (board[pos + j] == 'F')
-          root->right->info.nFoxes++;
-        else if (board[pos + j] == 'R')
-          root->right->info.nBunnies++;
-      }
-    }
-
-    splitEntropy(root->right, board, cols);
+    splitEntropy(root->right, board, cols, queryRabbit, queryFox, c, rabbitCumulativeSumsM, foxCumulativeSumsM);
   }
 }
 void updateBST(BST *restrict const root, const char *restrict const board,
-               const size_t cols) {
+               const size_t cols, size_t (*queryRabbit)(const size_t,const size_t*,const size_t,const size_t,const size_t,const size_t),
+	       size_t (*queryFox)(const size_t,const size_t*,const size_t,const size_t,const size_t,const size_t),
+	       const size_t c,
+	       const size_t *restrict rabbitCumulativeSumsM,
+	       const size_t *restrict foxCumulativeSumsM) {
   switch (root->tag) {
   case Leaf:
-    splitEntropy(root, board, cols);
+    splitEntropy(root, board, cols, queryRabbit, queryFox, c, rabbitCumulativeSumsM, foxCumulativeSumsM);
 
     break;
   case Root:
@@ -599,7 +586,11 @@ Maybe selectCutNaive(SizeTPair *restrict const topLeft,
 Maybe selectCutBalancedEntropy(SizeTPair *restrict const topLeft,
                                SizeTPair *restrict const botRight,
                                const CutAxis axis,
-                               const PartitionInfo *restrict const info) {
+			       size_t (*queryRabbit)(const size_t,const size_t*,const size_t,const size_t,const size_t,const size_t),
+			       size_t (*queryFox)(const size_t,const size_t*,const size_t,const size_t,const size_t,const size_t),
+			       const size_t c,
+			       const size_t *restrict rabbitCumulativeSumsM,
+			       const size_t *restrict foxCumulativeSumsM) {
   // drag a ruler, from one side to the other,
   // until the ratio of entropy between the sides
   // shifts in proportion (from >0.5 to <=0.5, or vice-versa).
@@ -613,6 +604,10 @@ Maybe selectCutBalancedEntropy(SizeTPair *restrict const topLeft,
   // the new entropy value for each side as it goes.
   // hopefully, it is not expensive to be able to iterate through
   // the entities.
+
+  // unfortunately, each generation getting the data for the entropy
+  // is n * m.
+  // hopefully this does not ruin the performance by itself.
   size_t start, end, bestCut, bestDifference = SIZE_MAX;
   const size_t lowerLimitSize = 64;
   const size_t lowerLimitEntropy = 24;
@@ -642,8 +637,10 @@ Maybe selectCutBalancedEntropy(SizeTPair *restrict const topLeft,
 
   end = (end < lowerLimitSize) ? 0 : end - lowerLimitSize;
   for (size_t pos = start + lowerLimitSize; pos <= end; pos++) {
-    const size_t entropyLeft = calculateEntropy(info);
-    const size_t entropyRight = calculateEntropy(info);
+    
+    
+    const size_t entropyLeft = calculateEntropy(queryRabbit(c, rabbitCumulativeSumsM, ), queryFox(foxCumulativeSumsM, ));
+    const size_t entropyRight = calculateEntropy(queryRabbit(c, rabbitCumulativeSumsM, ), queryFox(c, foxCumulativeSumsM, ));
 
     const size_t difference = entropyLeft > entropyRight
                                   ? entropyLeft - entropyRight

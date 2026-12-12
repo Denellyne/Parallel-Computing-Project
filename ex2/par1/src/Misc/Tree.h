@@ -64,11 +64,6 @@ typedef struct SizeTPairPair {
 
 typedef enum { CutHori, CutVerti } CutAxis;
 
-typedef struct {
-  size_t nBunnies;
-  size_t nFoxes;
-} PartitionInfo;
-
 // For Binary Search Trees.
 // The left and right members refer
 // to child nodes.
@@ -92,8 +87,6 @@ typedef struct BST {
 
     Vector *vec;
   };
-
-  PartitionInfo info;
 
   CutAxis creationAxis : 1;
   TypeTree tag : 1;
@@ -151,8 +144,7 @@ Maybe selectCutNaive(SizeTPair *restrict topLeft, SizeTPair *restrict botRight,
 
 Maybe selectCutBalancedEntropy(SizeTPair *restrict const topLeft,
                                SizeTPair *restrict const botRight,
-                               const CutAxis axis,
-                               const PartitionInfo *restrict const info);
+                               const CutAxis axis);
 
 void updateBST(BST *restrict const root, const char *restrict const board,
                const size_t cols);
