@@ -59,21 +59,24 @@ _updateEntityCumulativeSums(const struct gameInfo *restrict game,
 
   // padding: row_0 and column_0 must be 0
   memset(cumSums, 0, sizeof(size_t) * (rows + 1) * width);
-  for (size_t pRow = 0; pRow < rows; pRow++)
-    cumSums[pRow * width] = 0;
 
-  // compute cumulativeSums matrix
-
+  // compute cumulativeSums matrix in two race-free passes (rows, then cols)
 #pragma omp taskloop collapse(1)                                               \
     shared(board, cumSums, target, rows, cols, width)
   for (size_t pRow = 1; pRow <= rows; pRow++) {
     const size_t idx1 = pRow * width;
-    const size_t idx2 = idx1 - width;
+    const size_t rowOffset = (pRow - 1) * cols;
+    size_t rowSum = 0;
     for (size_t pCol = 1; pCol <= cols; pCol++) {
-      cumSums[idx1 + pCol] =
-          cumSums[idx2 + pCol] + cumSums[idx1 + (pCol - 1)] -
-          cumSums[idx2 + (pCol - 1)] +
-          (board[(pRow - 1) * cols + (pCol - 1)] == target ? 1 : 0);
+      rowSum += (board[rowOffset + (pCol - 1)] == target ? 1 : 0);
+      cumSums[idx1 + pCol] = rowSum;
+    }
+  }
+
+#pragma omp taskloop collapse(1) shared(cumSums, rows, cols, width)
+  for (size_t pCol = 1; pCol <= cols; pCol++) {
+    for (size_t pRow = 1; pRow <= rows; pRow++) {
+      cumSums[pRow * width + pCol] += cumSums[(pRow - 1) * width + pCol];
     }
   }
 }
@@ -123,7 +126,7 @@ static void printQuery(const struct gameInfo *restrict game, const char target,
   }
 }
 
-#define checkDirection(result, condition) (condition) ? OUT_OF_BOUNDS : result
+#define checkDirection(result, condition) ((condition) ? OUT_OF_BOUNDS : (result))
 // MOVE SELECTION LOGIC
 // ----------------------------------------------------------------------------
 // static inline char checkDirection(const char result, const int condition) {
@@ -463,9 +466,7 @@ static inline Vector *updateFoxStateVec(BST *restrict const leaf,
         break;
       }
 
-      swap[childPos] = FOX;
-      procSwap[childPos] = INIT_PROC;
-      hungerSwap[childPos] = INIT_HUNGER;
+      handleFox(INIT_HUNGER, INIT_PROC, childPos, hungerSwap, procSwap, swap);
     }
     handleFox(head.hunger, head.proc, pos, hungerSwap, procSwap, swap);
   }
@@ -516,9 +517,7 @@ static inline Vector *updateFoxState(BST *restrict const leaf,
         break;
       }
 
-      swap[childPos] = FOX;
-      procSwap[childPos] = INIT_PROC;
-      hungerSwap[childPos] = INIT_HUNGER;
+      handleFox(INIT_HUNGER, INIT_PROC, childPos, hungerSwap, procSwap, swap);
     }
     handleFox(head.hunger, head.proc, pos, hungerSwap, procSwap, swap);
   }
@@ -616,6 +615,7 @@ updateRabbitStateEntry(BST *restrict const root,
     return movesLhs;
     break;
   }
+  return NULL;
 }
 static inline Vector *updateFoxStateEntry(BST *restrict const root,
                                           struct gameInfo *restrict const game,
@@ -653,6 +653,7 @@ static inline Vector *updateFoxStateEntry(BST *restrict const root,
     return movesLhs;
     break;
   }
+  return NULL;
 }
 static inline void calculateFoxStateEntry(BST *restrict const root,
                                           struct gameInfo *restrict const game,

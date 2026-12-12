@@ -71,6 +71,7 @@ static inline Vector *mergeVectors(Vector *restrict const lhs,
   size_t idx = 0;
   for (; idx < lhsCap - lhsSize && idx < rhsSize; idx++)
     lhsData[idx + lhsSize] = rhsData[idx];
+  lhs->size = lhsSize + idx;
 
   for (; idx < rhsSize; idx++)
     addNode(lhs, rhsData[idx]);

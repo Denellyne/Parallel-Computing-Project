@@ -674,20 +674,20 @@ Maybe selectCutBalancedEntropy(
     switch (axis) {
     case CutHori:
       entropyLeft = calculateEntropy(
-          qRabbits(c, rabbitCum, pos, topLeftFst, pos, botRightFst),
-          qFoxes(c, foxCum, pos, topLeftFst, pos, botRightFst));
+          qRabbits(c, rabbitCum, topLeftSnd, topLeftFst, pos, botRightFst),
+          qFoxes(c, foxCum, topLeftSnd, topLeftFst, pos, botRightFst));
       entropyRight = calculateEntropy(
-          qRabbits(c, rabbitCum, pos, topLeftFst, pos, botRightFst),
-          qFoxes(c, foxCum, pos, topLeftFst, pos, botRightFst));
+          qRabbits(c, rabbitCum, pos + 1, topLeftFst, botRightSnd, botRightFst),
+          qFoxes(c, foxCum, pos + 1, topLeftFst, botRightSnd, botRightFst));
       break;
 
     case CutVerti:
       entropyLeft = calculateEntropy(
-          qRabbits(c, rabbitCum, topLeftSnd, pos, botRightSnd, pos),
-          qFoxes(c, foxCum, topLeftSnd, pos, botRightSnd, pos));
+          qRabbits(c, rabbitCum, topLeftSnd, topLeftFst, botRightSnd, pos),
+          qFoxes(c, foxCum, topLeftSnd, topLeftFst, botRightSnd, pos));
       entropyRight = calculateEntropy(
-          qRabbits(c, rabbitCum, topLeftSnd, pos, botRightSnd, pos),
-          qFoxes(c, foxCum, topLeftSnd, pos, botRightSnd, pos));
+          qRabbits(c, rabbitCum, topLeftSnd, pos + 1, botRightSnd, botRightFst),
+          qFoxes(c, foxCum, topLeftSnd, pos + 1, botRightSnd, botRightFst));
       break;
 
       // default:
@@ -755,6 +755,8 @@ Maybe selectCutRandom(SizeTPair *restrict const topLeft,
 
   switch (axis) {
   case CutHori:
+    if (sndSizeTPair(botRight) - sndSizeTPair(topLeft) + 1 <= 2 * lowerLimit)
+      break;
     randomNumber = (rand() % (sndSizeTPair(botRight) - sndSizeTPair(topLeft) +
                               1 - (2 * lowerLimit))) +
                    lowerLimit;
@@ -778,6 +780,8 @@ Maybe selectCutRandom(SizeTPair *restrict const topLeft,
     break;
 
   case CutVerti:
+    if (fstSizeTPair(botRight) - fstSizeTPair(topLeft) + 1 <= 2 * lowerLimit)
+      break;
     randomNumber = (rand() % (fstSizeTPair(botRight) - fstSizeTPair(topLeft) +
                               1 - (2 * lowerLimit))) +
                    lowerLimit;
