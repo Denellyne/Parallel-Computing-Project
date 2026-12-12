@@ -505,13 +505,13 @@ void updateBST(BST *restrict const root, const char *restrict const board,
 
     break;
   case Root:
-    if (queryRabbit(c, rabbitCumulativeSumsM, root->topLeftCorner.fst,
-                    root->topLeftCorner.snd, root->botRightCorner.fst,
-                    root->botRightCorner.snd) +
-            queryFox(c, foxCumulativeSumsM, root->topLeftCorner.fst,
-                     root->topLeftCorner.snd, root->botRightCorner.fst,
-                     root->botRightCorner.snd) <
-        64)
+    if (calculateEntropy(queryRabbit(c, rabbitCumulativeSumsM, root->topLeftCorner.snd,
+				     root->topLeftCorner.fst, root->botRightCorner.snd,
+				     root->botRightCorner.fst),
+			 queryFox(c, foxCumulativeSumsM, root->topLeftCorner.snd,
+				  root->topLeftCorner.fst, root->botRightCorner.snd,
+				  root->botRightCorner.fst)) <
+			 64)
       mergeBST(root);
 
     break;
@@ -653,19 +653,53 @@ Maybe selectCutBalancedEntropy(
 
   end = (end < lowerLimitSize) ? 0 : end - lowerLimitSize;
   for (size_t pos = start + lowerLimitSize; pos <= end; pos++) {
+    size_t entropyLeft, entropyRight;
+    switch (axis) {
+    case CutHori:
+      entropyLeft =
+	calculateEntropy(queryRabbit(c, rabbitCumulativeSumsM, pos,
+				     topLeft->fst, pos,
+				     botRight->fst),
+			 queryFox(c, foxCumulativeSumsM, pos,
+				  topLeft->fst, pos,
+				  botRight->fst));
+      entropyRight =
+	calculateEntropy(queryRabbit(c, rabbitCumulativeSumsM, pos,
+				     topLeft->fst, pos,
+				     botRight->fst),
+			 queryFox(c, foxCumulativeSumsM, pos,
+				  topLeft->fst, pos,
+				  botRight->fst));
+      break;
 
-    const size_t entropyLeft = 3;
-    const size_t entropyRight = 3;
-    // const size_t entropyLeft =
-    //     calculateEntropy(queryRabbit(c, rabbitCumulativeSumsM, ),
-    //                      queryFox(foxCumulativeSumsM, ));
-    // const size_t entropyRight =
-    //     calculateEntropy(queryRabbit(c, rabbitCumulativeSumsM, ),
-    //                      queryFox(c, foxCumulativeSumsM, ));
+    case CutVerti:
+      entropyLeft =
+	calculateEntropy(queryRabbit(c, rabbitCumulativeSumsM, topLeft->snd,
+				     pos, botRight->snd,
+				     pos),
+			 queryFox(c, foxCumulativeSumsM, topLeft->snd,
+				  pos, botRight->snd,
+				  pos));
+      entropyRight =
+	calculateEntropy(queryRabbit(c, rabbitCumulativeSumsM, topLeft->snd,
+				     pos, botRight->snd,
+				     pos),
+			 queryFox(c, foxCumulativeSumsM, topLeft->snd,
+				  pos, botRight->snd,
+				  pos));
+      break;
 
+    default:
+      printf("\n\nERROR at selectCutBalancedEntropy: invalid axis.\n\n");
+	  
+      abort();
+      
+      break;
+
+    }
     const size_t difference = entropyLeft > entropyRight
-                                  ? entropyLeft - entropyRight
-                                  : entropyRight - entropyLeft;
+      ? entropyLeft - entropyRight
+      : entropyRight - entropyLeft;
 
     if (difference < bestDifference && entropyLeft >= lowerLimitEntropy &&
         entropyRight >= lowerLimitEntropy) {
