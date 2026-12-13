@@ -40,7 +40,12 @@ struct gameInfo {
   size_t *restrict rabbitCumulativeSumsM; // (r+1) x (c+1), flat
   size_t *restrict foxCumulativeSumsM;    // (r+1) x (c+1), flat
 };
+static inline int handleRabbit(const short proc, const size_t pos,
+                               short *restrict const procSwap,
+                               char *restrict const swap);
 void printStateTemp(const struct gameInfo *restrict game);
+static inline bool safePlayFast(const BST *restrict const leaf, const size_t i,
+                                const size_t j);
 // ADJACENT CEnode HELPERS
 // ----------------------------------------------------------------------------
 
@@ -74,9 +79,10 @@ _updateEntityCumulativeSums(const struct gameInfo *restrict game,
   }
 
 #pragma omp taskloop collapse(1) shared(cumSums, rows, cols, width)
-  for (size_t pCol = 1; pCol <= cols; pCol++) {
-    for (size_t pRow = 1; pRow <= rows; pRow++) {
-      cumSums[pRow * width + pCol] += cumSums[(pRow - 1) * width + pCol];
+  for (size_t pRow = 1; pRow <= rows; pRow++) {
+    const size_t idx1 = pRow * width;
+    for (size_t pCol = 1; pCol <= cols; pCol++) {
+      cumSums[idx1 + pCol] += cumSums[idx1 - width + pCol];
     }
   }
 }
@@ -126,7 +132,8 @@ static void printQuery(const struct gameInfo *restrict game, const char target,
   }
 }
 
-#define checkDirection(result, condition) ((condition) ? OUT_OF_BOUNDS : (result))
+#define checkDirection(result, condition)                                      \
+  ((condition) ? OUT_OF_BOUNDS : (result))
 // MOVE SELECTION LOGIC
 // ----------------------------------------------------------------------------
 // static inline char checkDirection(const char result, const int condition) {
@@ -176,7 +183,8 @@ static inline char selectMoveFox(const struct gameInfo *const restrict game,
 
 // MOVE HANDLERS
 // ----------------------------------------------------------------------------
-static inline void handleMoveRabbit(Vector *const restrict head,
+static inline void handleMoveRabbit(const BST *restrict const leaf,
+                                    Vector *const restrict head,
                                     const struct gameInfo *restrict game,
                                     const size_t gen, const size_t i,
                                     const size_t j) {
@@ -209,24 +217,39 @@ static inline void handleMoveRabbit(Vector *const restrict head,
 
   if (canProc) { // Proc
 
-    addNode(head, (Entry){
-                      .i = next_i,
-                      .j = next_j,
-                      .procreated = direction,
-                      .proc = INIT_PROC,
-                  });
-    addNode(head, (Entry){
-                      .i = i,
-                      .j = j,
-                      .procreated = EMPTY,
-                      .proc = INIT_PROC,
-                  });
+    if (!safePlayFast(leaf, next_i, next_j)) {
+      addNode(head, (Entry){
+                        .i = next_i,
+                        .j = next_j,
+                        .procreated = direction,
+                        .proc = INIT_PROC,
+                    });
+    } else {
+      const size_t newPos = game->c * next_i + next_j;
+      handleRabbit(INIT_PROC, newPos, game->procSwapM, game->swapM);
+    }
+    if (!safePlayFast(leaf, i, j)) {
+      addNode(head, (Entry){
+                        .i = i,
+                        .j = j,
+                        .procreated = EMPTY,
+                        .proc = INIT_PROC,
+                    });
+    } else {
+      game->swapM[pos] = RABBIT;
+      game->procSwapM[pos] = INIT_PROC;
+    }
 
   } else {
-    addNode(head, (Entry){.i = next_i,
-                          .j = next_j,
-                          .procreated = EMPTY,
-                          .proc = proc + 1});
+    if (!safePlayFast(leaf, next_i, next_j)) {
+      addNode(head, (Entry){.i = next_i,
+                            .j = next_j,
+                            .procreated = EMPTY,
+                            .proc = proc + 1});
+    } else {
+      const size_t newPos = game->c * next_i + next_j;
+      handleRabbit(proc + 1, newPos, game->procSwapM, game->swapM);
+    }
   }
 
 noMove:
@@ -243,7 +266,7 @@ static inline void handleMoveFox(Vector *const restrict head,
   size_t next_i = i, next_j = j;
   const size_t pos = game->c * i + j;
   const short proc = game->procArrM[pos];
-  const short hunger = game->hungerArrM[pos];
+  short hunger = game->hungerArrM[pos];
   const bool canProc = (proc >= game->genProcFoxes);
 
   const char direction = selectMoveFox(game, gen, i, j);
@@ -268,6 +291,7 @@ static inline void handleMoveFox(Vector *const restrict head,
     goto noMoveFox;
     break;
   }
+  const size_t newPos = game->c * next_i + next_j;
 
   if (canProc) {
 
@@ -276,7 +300,6 @@ static inline void handleMoveFox(Vector *const restrict head,
                           .procreated = direction,
                           .proc = INIT_PROC,
                           .hunger = hunger + 1});
-
   } else {
     addNode(head, (Entry){.i = next_i,
                           .j = next_j,
@@ -349,7 +372,7 @@ static inline void calculateRabbitState(BST *restrict const leaf,
       const size_t pos = game->c * i + j;
       switch (board[pos]) {
       case RABBIT:
-        handleMoveRabbit(vec, game, gen, i, j);
+        handleMoveRabbit(leaf, vec, game, gen, i, j);
         break;
       case FOX:
         swap[pos] = FOX;
@@ -395,11 +418,9 @@ static inline int handleFox(const short hunger, const short proc,
     if (proc > procSwap[pos]) {
       procSwap[pos] = proc;
       hungerSwap[pos] = hunger;
-    } else if (proc == procSwap[pos]) {
-      procSwap[pos] = proc;
-      if (hunger < hungerSwap[pos])
-        hungerSwap[pos] = hunger;
-    }
+    } else if (proc == procSwap[pos] && hunger < hungerSwap[pos])
+      hungerSwap[pos] = hunger;
+
     return -1;
   case RABBIT:
     swap[pos] = FOX;
@@ -410,6 +431,15 @@ static inline int handleFox(const short hunger, const short proc,
   return 0;
 }
 
+static inline bool safePlayFast(const BST *restrict const leaf, const size_t i,
+                                const size_t j) {
+  // Returns true if the play, represented by (i, j) from entity
+  // is strictly within the partition represented by leaf.
+  // That is, it returns false if (i, j) is at the border or
+  // outside of it.
+  return i >= leaf->topLeftCorner.snd && i <= leaf->botRightCorner.snd &&
+         j >= leaf->topLeftCorner.fst && j <= leaf->botRightCorner.fst;
+}
 static inline bool safePlay(const BST *restrict const leaf,
                             const Entry *restrict const entity) {
   // Returns true if the play, represented by (i, j) from entity
@@ -431,14 +461,14 @@ static inline Vector *updateFoxStateVec(BST *restrict const leaf,
   short *restrict const procSwap = game->procSwapM;
   short *restrict const hungerSwap = game->hungerSwapM;
   const short genFoodFoxes = game->genFoodFoxes;
+  Entry *restrict const data = vec->data;
+  const size_t vecSize = vec->size;
+  size_t vecNewSize = 0;
 
-  Vector *unplayed = NULL;
-  for (size_t idx = 0; vec->size > idx; idx++) {
-    Entry head = vec->data[idx];
+  for (size_t idx = 0; vecSize > idx; idx++) {
+    Entry head = data[idx];
     if (!safePlay(leaf, &head)) {
-      if (!unplayed)
-        unplayed = createVectorPtr(8);
-      addNode(unplayed, head);
+      data[vecNewSize++] = head;
       continue;
     }
     const size_t pos = c * head.i + head.j;
@@ -470,8 +500,8 @@ static inline Vector *updateFoxStateVec(BST *restrict const leaf,
     }
     handleFox(head.hunger, head.proc, pos, hungerSwap, procSwap, swap);
   }
-  vec->size = 0;
-  return unplayed;
+  vec->size = vecNewSize;
+  return vec;
 }
 static inline Vector *updateFoxState(BST *restrict const leaf,
                                      struct gameInfo *restrict game) {
@@ -483,13 +513,13 @@ static inline Vector *updateFoxState(BST *restrict const leaf,
   const short genFoodFoxes = game->genFoodFoxes;
 
   Vector *restrict const vec = leaf->vec;
-  Vector *unplayed = NULL;
-  for (size_t idx = 0; vec->size > idx; idx++) {
-    Entry head = vec->data[idx];
+  Entry *restrict const data = vec->data;
+  size_t vecNewSize = 0;
+  const size_t vecSize = vec->size;
+  for (size_t idx = 0; vecSize > idx; idx++) {
+    Entry head = data[idx];
     if (!safePlay(leaf, &head)) {
-      if (!unplayed)
-        unplayed = createVectorPtr(8);
-      addNode(unplayed, head);
+      data[vecNewSize++] = head;
       continue;
     }
     const size_t pos = c * head.i + head.j;
@@ -521,8 +551,8 @@ static inline Vector *updateFoxState(BST *restrict const leaf,
     }
     handleFox(head.hunger, head.proc, pos, hungerSwap, procSwap, swap);
   }
-  vec->size = 0;
-  return unplayed;
+  vec->size = vecNewSize;
+  return vec;
 }
 static inline Vector *updateRabbitStateVec(BST *restrict const leaf,
                                            struct gameInfo *restrict game,
@@ -532,22 +562,22 @@ static inline Vector *updateRabbitStateVec(BST *restrict const leaf,
   const size_t c = game->c;
   char *restrict const swap = game->swapM;
   short *restrict const procSwap = game->procSwapM;
-  Vector *unplayed = NULL;
+  Entry *restrict const data = vec->data;
+  const size_t vecSize = vec->size;
+  size_t vecNewSize = 0;
 
-  for (size_t idx = 0; idx < vec->size; idx++) {
-    const Entry head = vec->data[idx];
+  for (size_t idx = 0; idx < vecSize; idx++) {
+    const Entry head = data[idx];
     if (!safePlay(leaf, &head)) {
-      if (!unplayed)
-        unplayed = createVectorPtr(8);
-      addNode(unplayed, head);
+      data[vecNewSize++] = head;
       continue;
     }
     const size_t pos = c * head.i + head.j;
 
     handleRabbit(head.proc, pos, procSwap, swap);
   }
-  vec->size = 0;
-  return unplayed;
+  vec->size = vecNewSize;
+  return vec;
 }
 static inline Vector *updateRabbitState(BST *restrict const leaf,
                                         struct gameInfo *restrict game) {
@@ -583,13 +613,8 @@ updateRabbitStateEntry(BST *restrict const root,
   Vector *movesLhs = NULL, *movesRhs = NULL;
   switch (root->tag) {
   case Leaf: {
-
     calculateRabbitState(root, game, gen);
-    movesLhs = updateRabbitState(root, game);
-    // updateBST(root, game->swapM, game->c, getRabbitCount, getFoxCount,
-    // game->c,
-    //           game->rabbitCumulativeSumsM, game->foxCumulativeSumsM);
-    return movesLhs;
+    return root->vec;
   } break;
   case Root:
 
@@ -600,15 +625,11 @@ updateRabbitStateEntry(BST *restrict const root,
 
     movesRhs = updateRabbitStateEntry(root->right, game, gen);
   }
-#pragma omp taskwait
 
     movesLhs = mergeVectors(movesLhs, movesRhs);
-    if (movesLhs) {
-      movesRhs = updateRabbitStateVec(root, game, movesLhs);
-      freeVectorPtr(movesLhs);
+    if (movesLhs)
+      movesLhs = updateRabbitStateVec(root, game, movesLhs);
 
-      movesLhs = movesRhs;
-    }
     // updateBST(root, game->swapM, game->c, getRabbitCount, getFoxCount,
     // game->c,
     //           game->rabbitCumulativeSumsM, game->foxCumulativeSumsM);
@@ -626,8 +647,9 @@ static inline Vector *updateFoxStateEntry(BST *restrict const root,
   case Leaf:
     calculateFoxState(root, game, gen);
     movesLhs = updateFoxState(root, game);
-    updateBST(root, game->swapM, game->c, getRabbitCount, getFoxCount, game->c,
-              game->rabbitCumulativeSumsM, game->foxCumulativeSumsM);
+    // updateBST(root, game->swapM, game->c, getRabbitCount, getFoxCount,
+    // game->c,
+    //           game->rabbitCumulativeSumsM, game->foxCumulativeSumsM);
     return movesLhs;
     break;
   case Root:
@@ -639,17 +661,15 @@ static inline Vector *updateFoxStateEntry(BST *restrict const root,
 
     movesRhs = updateFoxStateEntry(root->right, game, gen);
   }
-#pragma omp taskwait
 
     movesLhs = mergeVectors(movesLhs, movesRhs);
-    if (movesLhs) {
-      movesRhs = updateFoxStateVec(root, game, movesLhs);
-      freeVectorPtr(movesLhs);
+    if (movesLhs)
+      movesLhs = updateFoxStateVec(root, game, movesLhs);
 
-      movesLhs = movesRhs;
-    }
-    updateBST(root, game->swapM, game->c, getRabbitCount, getFoxCount, game->c,
-              game->rabbitCumulativeSumsM, game->foxCumulativeSumsM);
+    updateBST(root->left, game->swapM, game->c, getRabbitCount, getFoxCount,
+              game->c, game->rabbitCumulativeSumsM, game->foxCumulativeSumsM);
+    updateBST(root->right, game->swapM, game->c, getRabbitCount, getFoxCount,
+              game->c, game->rabbitCumulativeSumsM, game->foxCumulativeSumsM);
     return movesLhs;
     break;
   }
@@ -672,7 +692,6 @@ static inline void calculateFoxStateEntry(BST *restrict const root,
 
     calculateFoxStateEntry(root->right, game, gen);
   }
-#pragma omp taskwait
 
   break;
   }
@@ -695,7 +714,6 @@ calculateRabbitStateEntry(BST *restrict const root,
 
     calculateRabbitStateEntry(root->right, game, gen);
   }
-#pragma omp taskwait
 
   break;
   }
@@ -939,21 +957,21 @@ int main(int argc, char *argv[]) {
 #pragma omp task shared(game)
         updateRabbitCumulativeSums(&game);
 
+#pragma omp task shared(game)
         updateFoxCumulativeSums(&game);
+
+        updateRabbitStateEntry(bst, &game, gen);
       }
-#pragma omp taskwait
 
       // calculateRabbitStateEntry(bst, &game, gen);
-
-      Vector *vec = updateRabbitStateEntry(bst, &game, gen);
-      freeVectorPtr(vec);
 
       swapAndClearBoard(&game);
 
       // calculateFoxStateEntry(bst, &game, gen);
 
-      vec = updateFoxStateEntry(bst, &game, gen);
-      freeVectorPtr(vec);
+      updateFoxStateEntry(bst, &game, gen);
+      updateBST(bst, game.swapM, game.c, getRabbitCount, getFoxCount, game.c,
+                game.rabbitCumulativeSumsM, game.foxCumulativeSumsM);
 
       // prepare for next generation
       swapAndClearBoard(&game);

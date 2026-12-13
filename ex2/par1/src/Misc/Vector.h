@@ -37,46 +37,42 @@ static inline void addNode(Vector *restrict const vec, const Entry entry) {
 }
 static inline Vector *mergeVectors(Vector *restrict const lhs,
                                    Vector *restrict const rhs) {
+  const size_t lhsSize = lhs->size;
+  const size_t rhsSize = rhs->size;
   if (!lhs && !rhs)
     return NULL;
   if (!lhs)
     return rhs;
   if (!rhs)
     return lhs;
-  if (lhs->capacity >= lhs->size + rhs->size) {
-    const size_t lhsSize = lhs->size;
-    const size_t rhsSize = rhs->size;
+  if (lhs->capacity >= lhsSize + rhsSize) {
     Entry *restrict const lhsData = lhs->data;
     const Entry *restrict const rhsData = rhs->data;
     memcpy(&lhsData[lhsSize], rhsData, rhsSize * sizeof(Entry));
     lhs->size = lhsSize + rhsSize;
-    freeVectorPtr(rhs);
+    rhs->size = 0;
     return lhs;
-  } else if (rhs->capacity >= lhs->size + rhs->size) {
-    const size_t lhsSize = lhs->size;
-    const size_t rhsSize = rhs->size;
+  } else if (rhs->capacity >= lhsSize + rhsSize) {
     const Entry *restrict const lhsData = lhs->data;
     Entry *restrict const rhsData = rhs->data;
     memcpy(&rhsData[rhsSize], lhsData, lhsSize * sizeof(Entry));
     rhs->size = lhsSize + rhsSize;
-    freeVectorPtr(lhs);
+    lhs->size = 0;
     return rhs;
   }
-  const size_t lhsSize = lhs->size;
   const size_t lhsCap = lhs->capacity;
-  const size_t rhsSize = rhs->size;
   Entry *restrict const lhsData = lhs->data;
   const Entry *restrict const rhsData = rhs->data;
 
   size_t idx = 0;
-  for (; idx < lhsCap - lhsSize && idx < rhsSize; idx++)
+  for (; idx < rhsSize && idx < lhsCap - lhsSize; idx++)
     lhsData[idx + lhsSize] = rhsData[idx];
   lhs->size = lhsSize + idx;
 
   for (; idx < rhsSize; idx++)
     addNode(lhs, rhsData[idx]);
 
-  freeVectorPtr(rhs);
+  rhs->size = 0;
   return lhs;
 }
 static inline void freeVector(Vector *restrict const vec) { free(vec->data); }
