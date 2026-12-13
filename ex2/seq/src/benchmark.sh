@@ -4,7 +4,7 @@ inputs=(../tests/input*)
 results="./data.txt"
 echo "" >"$results"
 
-make clean && make build
+make clean && make BFLAGS="-DBENCHMARK" build
 clear
 
 for ((i = 0; i < ${#inputs[@]}; i++)); do

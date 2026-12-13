@@ -1,5 +1,6 @@
 #include "Misc/Misc.h"
 #include "Misc/Vector.h"
+#include <omp.h>
 #include <stdalign.h>
 #include <stdio.h>
 #define MAX(a, b) (((a) > (b)) ? (a) : (b))
@@ -525,6 +526,8 @@ int main(int argc, char *argv[]) {
   printState(&game);
 #endif
   struct Vector vec = createVector(game.n);
+
+  const double startTime = omp_get_wtime();
   for (size_t gen = 0; gen < game.nGen; gen++) {
     calculateRabbitState(&vec, &game, gen);
     updateRabbitState(&vec, &game);
@@ -540,8 +543,11 @@ int main(int argc, char *argv[]) {
     printState(&game);
 #endif
   }
+
+  const double endTime = omp_get_wtime();
   freeVector(&vec);
 
+#ifdef PRINT
   // PRINT FINAL STATE
   printf("%d %d %d %d %zd %zd %zd\n", game.genProcRabbits, game.genProcFoxes,
          game.genFoodFoxes, 0, game.r, game.c, game.n);
@@ -561,6 +567,11 @@ int main(int argc, char *argv[]) {
     }
   }
   printf("\n");
+#endif
+
+#ifdef BENCHMARK
+  printf("Execution time: %f seconds\n", endTime - startTime);
+#endif
 
   return EXIT_SUCCESS;
 }
